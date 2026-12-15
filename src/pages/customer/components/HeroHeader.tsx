@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Phone, MapPin, Instagram, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { withAlpha, type FlowLang } from './theme';
+import type { CustomerTheme, FlowLang } from './theme';
 
 interface HeroHeaderProps {
   businessName: string;
@@ -14,8 +14,7 @@ interface HeroHeaderProps {
   phone?: string | null;
   whatsapp?: string | null;
   instagramUrl?: string | null;
-  brandColor: string;
-  brandColorSecondary: string;
+  theme: CustomerTheme;
   language: FlowLang;
   onLanguageChange: (lang: FlowLang) => void;
   /** Dashboard preview: links and buttons look real but go nowhere. */
@@ -49,7 +48,7 @@ export function HeroHeader(props: HeroHeaderProps) {
 
   const {
     businessName, tagline, logoUrl, coverImageUrl, address, city, googlePlaceId,
-    phone, whatsapp, instagramUrl, brandColor, brandColorSecondary, language, onLanguageChange, previewMode
+    phone, whatsapp, instagramUrl, theme, language, onLanguageChange, previewMode
   } = props;
   const inert = previewMode ? { onClick: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
 
@@ -63,43 +62,44 @@ export function HeroHeader(props: HeroHeaderProps) {
   const addressLine = [address, address && city && !address.includes(city) ? city : null].filter(Boolean).join(', ') || city || '';
 
   const actions = [
-    phone ? { key: 'call', href: `tel:${phone.replace(/[^\d+]/g, '')}`, label: t('flow.call'), icon: <Phone className="h-4 w-4" />, color: '#334155' } : null,
-    whatsappDigits ? { key: 'wa', href: `https://wa.me/${whatsappDigits}`, label: t('flow.whatsapp'), icon: <WhatsAppIcon className="h-4 w-4" />, color: '#16A34A' } : null,
-    { key: 'maps', href: mapsUrl, label: t('flow.directions'), icon: <MapPin className="h-4 w-4" />, color: '#2563EB' },
-    instagramHref ? { key: 'ig', href: instagramHref, label: t('flow.instagram'), icon: <Instagram className="h-4 w-4" />, color: '#DB2777' } : null
+    phone ? { key: 'call', href: `tel:${phone.replace(/[^\d+]/g, '')}`, label: t('flow.call'), icon: <Phone className="h-4 w-4 @2xl:h-5 @2xl:w-5" />, color: theme.primary } : null,
+    whatsappDigits ? { key: 'wa', href: `https://wa.me/${whatsappDigits}`, label: t('flow.whatsapp'), icon: <WhatsAppIcon className="h-4 w-4 @2xl:h-5 @2xl:w-5" />, color: '#16A34A' } : null,
+    { key: 'maps', href: mapsUrl, label: t('flow.directions'), icon: <MapPin className="h-4 w-4 @2xl:h-5 @2xl:w-5" />, color: theme.primary },
+    instagramHref ? { key: 'ig', href: instagramHref, label: t('flow.instagram'), icon: <Instagram className="h-4 w-4 @2xl:h-5 @2xl:w-5" />, color: '#DB2777' } : null
   ].filter(Boolean) as Array<{ key: string; href: string; label: string; icon: ReactNode; color: string }>;
 
   const showCover = Boolean(coverImageUrl) && !coverFailed;
 
   return (
-    <header className="relative w-full shrink-0 overflow-hidden pb-7">
-      {/* Background: owner's cover photo, or a brand gradient */}
+    <header className="relative w-full shrink-0 overflow-hidden pb-7 @2xl:pb-16 @5xl:flex @5xl:w-[42%] @5xl:pb-0">
+      {/* Background: owner's cover photo under a brand-tinted veil, or a brand gradient */}
       <div className="absolute inset-0">
         {showCover ? (
-          <img
-            src={coverImageUrl!}
-            alt=""
-            className="h-full w-full object-cover"
-            onError={() => setCoverFailed(true)}
-          />
+          <>
+            <img
+              src={coverImageUrl!}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={() => setCoverFailed(true)}
+            />
+            <div className="absolute inset-0" style={{ background: theme.coverOverlay }} />
+          </>
         ) : (
-          <div
-            className="h-full w-full"
-            style={{ background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColorSecondary} 100%)` }}
-          />
+          <div className="h-full w-full" style={{ background: theme.heroBackground }} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/45 to-black/60" />
       </div>
 
+      {/* Wide screens: this becomes a full-height brand panel beside the form */}
+      <div className="relative z-10 mx-auto w-full max-w-xl @5xl:flex @5xl:flex-col @5xl:justify-center @5xl:px-8">
       {/* Language switcher */}
-      <div className="absolute right-2 top-2 z-20 flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 p-0.5 text-[11px] font-semibold">
+      <div className="absolute right-2 top-2 @2xl:right-0 @2xl:top-5 z-20 flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 p-0.5 text-[11px] @2xl:text-[13px] font-semibold">
         {LANGS.map((l) => (
           <button
             key={l.code}
             type="button"
             onClick={() => onLanguageChange(l.code)}
             aria-pressed={language === l.code}
-            className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+            className={`px-2 py-0.5 @2xl:px-3 @2xl:py-1 rounded-full transition-colors cursor-pointer ${
               language === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-white/90 hover:text-white'
             }`}
           >
@@ -109,10 +109,10 @@ export function HeroHeader(props: HeroHeaderProps) {
       </div>
 
       {/* Identity (compact: the whole flow must fit one phone screen) */}
-      <div className="relative z-10 flex flex-col items-center text-center px-4 pt-4">
+      <div className="flex flex-col items-center text-center px-4 pt-4 @2xl:pt-12">
         {/* Logo tile: object-contain so any logo shape (square, wide, round) shows uncropped */}
         {logoUrl && !logoFailed ? (
-          <div className="h-14 min-w-14 max-w-[10rem] sm:h-16 sm:min-w-16 rounded-2xl bg-white p-1.5 shadow-lg ring-2 ring-white/40 flex items-center justify-center">
+          <div className="h-14 min-w-14 max-w-[10rem] @2xl:h-20 @2xl:min-w-20 @2xl:max-w-[15rem] rounded-2xl bg-white p-1.5 @2xl:p-2 shadow-xl ring-4 ring-white/15 flex items-center justify-center">
             <img
               src={logoUrl}
               alt={businessName}
@@ -122,30 +122,30 @@ export function HeroHeader(props: HeroHeaderProps) {
           </div>
         ) : (
           <div
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl shadow-lg ring-2 ring-white/40 flex items-center justify-center text-white text-xl font-bold"
-            style={{ backgroundColor: brandColor }}
+            className="h-14 w-14 @2xl:h-20 @2xl:w-20 rounded-2xl bg-white shadow-xl ring-4 ring-white/15 flex items-center justify-center text-2xl @2xl:text-3xl font-extrabold"
+            style={{ color: theme.primary }}
           >
             {(businessName || 'B').charAt(0).toUpperCase()}
           </div>
         )}
 
-        <h1 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem] line-clamp-1">
+        <h1 className="mt-1.5 @2xl:mt-4 text-lg @2xl:text-[32px] font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem] @2xl:max-w-[34rem] line-clamp-1">
           {businessName}
         </h1>
-        <p className="text-[12px] font-semibold text-white/90 drop-shadow max-w-[22rem] line-clamp-1">
+        <p className="text-[12px] @2xl:text-[17px] @2xl:mt-1 font-medium text-white/90 drop-shadow max-w-[22rem] @2xl:max-w-[34rem] line-clamp-1">
           {tagline || t('flow.defaultTagline')}
         </p>
 
-        <div className="mt-2 flex max-w-full items-center justify-center gap-1.5">
+        <div className="mt-2 @2xl:mt-5 flex max-w-full items-center justify-center gap-1.5 @2xl:gap-2">
           {addressLine && (
             <a
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               {...inert}
-              className="inline-flex min-w-0 items-center gap-1 rounded-full border border-white/30 bg-black/25 backdrop-blur-md px-2.5 h-8 text-[11.5px] font-semibold text-white hover:bg-black/35 transition-colors"
+              className="inline-flex min-w-0 @2xl:max-w-md items-center gap-1 @2xl:gap-1.5 rounded-full border border-white/25 bg-white/10 backdrop-blur-md px-2.5 @2xl:px-4 h-8 @2xl:h-10 text-[11.5px] @2xl:text-[14px] font-semibold text-white hover:bg-white/20 transition-colors"
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: withAlpha('#93C5FD', 1) }} />
+              <MapPin className="h-3.5 w-3.5 @2xl:h-4 @2xl:w-4 shrink-0 text-white/80" />
               <span className="truncate">{addressLine}</span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
             </a>
@@ -161,13 +161,14 @@ export function HeroHeader(props: HeroHeaderProps) {
                 aria-label={a.label}
                 title={a.label}
                 {...inert}
-                className="h-8 w-8 shrink-0 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-transform"
+                className="h-8 w-8 @2xl:h-10 @2xl:w-10 shrink-0 rounded-full bg-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-transform"
                 style={{ color: a.color }}
               >
                 {a.icon}
               </a>
             ))}
         </div>
+      </div>
       </div>
     </header>
   );

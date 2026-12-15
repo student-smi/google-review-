@@ -38,16 +38,16 @@ export function ReviewComposeCard(props: ReviewComposeCardProps) {
   const sectionIndex = { mood: 1, chips: 2, review: chips.length > 0 ? 3 : 2 };
 
   return (
-    <div className="space-y-3 animate-in fade-in duration-200">
+    <div className="space-y-3 @2xl:space-y-5 animate-in fade-in duration-200">
       {/* 1. Mood */}
-      <section className="space-y-2">
+      <section className="space-y-2 @2xl:space-y-3">
         <SectionHeading index={sectionIndex.mood} title={t('flow.moodTitle')} accent={accent} />
         <MoodSelector value={mood} onChange={onMoodChange} accent={accent} />
       </section>
 
       {/* 2. Chips (only when the owner configured some) — clamped to 2 rows */}
       {chips.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2 @2xl:space-y-3">
           <SectionHeading
             index={sectionIndex.chips}
             title={t('flow.chipsTitle')}
@@ -57,7 +57,7 @@ export function ReviewComposeCard(props: ReviewComposeCardProps) {
                 <button
                   type="button"
                   onClick={() => setChipsExpanded((v) => !v)}
-                  className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold cursor-pointer"
+                  className="shrink-0 rounded-full px-2 @2xl:px-3 py-0.5 @2xl:py-1 text-[11.5px] @2xl:text-[13px] font-semibold cursor-pointer"
                   style={{ color: accent, backgroundColor: withAlpha(accent, 0.08) }}
                 >
                   {chipsExpanded ? t('flow.showLess') : `+${hiddenChipCount} ${t('flow.more')}`}
@@ -77,7 +77,7 @@ export function ReviewComposeCard(props: ReviewComposeCardProps) {
       )}
 
       {/* 3. Review */}
-      <section className="space-y-2">
+      <section className="space-y-2 @2xl:space-y-3">
         <SectionHeading
           index={sectionIndex.review}
           title={t('flow.reviewTitle')}

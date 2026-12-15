@@ -6,7 +6,7 @@ import { copyToClipboard } from '@/lib/utils';
 import { buildMoodDrafts } from '@server/ai/moodDrafts';
 import { HeroHeader } from './components/HeroHeader';
 import { ReviewComposeCard } from './components/ReviewComposeCard';
-import { safeColor, withAlpha, type Mood, type FlowLang } from './components/theme';
+import { useCustomerTheme, type Mood, type FlowLang } from './components/theme';
 
 export interface ReviewOption {
   id: string;
@@ -92,7 +92,7 @@ export function CustomerFlowSkeleton() {
             ))}
           </div>
           <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
-          <div className="h-11 rounded-xl bg-amber-200/80 animate-pulse" />
+          <div className="h-11 rounded-xl bg-slate-200 animate-pulse" />
         </div>
       </div>
     </div>
@@ -181,7 +181,9 @@ export function CustomerFlowPage() {
     i18n.changeLanguage(language);
   }, [language, i18n]);
 
-  const accent = safeColor(bizData.brandColorSecondary);
+  // One color family for the whole page: owner's brand color, else the logo's color
+  const theme = useCustomerTheme(bizData.brandColor, bizData.logoUrl);
+  const accent = theme.primary;
   const hasText = reviewText.trim().length > 0;
   const canGenerate = mood !== null && !isGenerating;
   const isOwnWords = hasText && reviewText !== lastDraftRef.current;
@@ -415,7 +417,7 @@ export function CustomerFlowPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] font-sans text-slate-900" style={{ backgroundColor: withAlpha(accent, 0.06) }}>
+    <div className="@container min-h-[100dvh] font-sans text-slate-900" style={{ backgroundColor: theme.surface }}>
       {toast && (
         <div className="fixed top-3 inset-x-4 z-50 mx-auto max-w-sm pointer-events-none animate-in slide-in-from-top-3 duration-300">
           <div className="flex items-center gap-2.5 rounded-2xl bg-slate-900/95 px-4 py-3 text-xs font-bold text-white shadow-2xl backdrop-blur-md">
@@ -425,6 +427,7 @@ export function CustomerFlowPage() {
         </div>
       )}
 
+      <div className="@5xl:flex @5xl:min-h-[100dvh]">
       <HeroHeader
         businessName={bizData.businessName}
         tagline={bizData.tagline}
@@ -436,14 +439,13 @@ export function CustomerFlowPage() {
         phone={bizData.phone}
         whatsapp={bizData.whatsapp}
         instagramUrl={bizData.instagramUrl}
-        brandColor={safeColor(bizData.brandColor, '#4338CA')}
-        brandColorSecondary={accent}
+        theme={theme}
         language={language}
         onLanguageChange={setLanguage}
       />
 
-      <main className="relative z-10 -mt-5 mx-auto w-full max-w-md px-2.5 pb-3 sm:px-0">
-        <div className="rounded-3xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5 p-3 sm:p-4">
+      <main className="relative z-10 -mt-5 @2xl:-mt-10 mx-auto w-full max-w-md @2xl:max-w-xl px-2.5 @2xl:px-0 pb-3 @2xl:pb-8 @5xl:mt-0 @5xl:max-w-none @5xl:flex-1 @5xl:flex @5xl:flex-col @5xl:justify-center @5xl:px-12 @5xl:py-6">
+        <div className="rounded-3xl @2xl:rounded-[28px] bg-white shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 p-3 @2xl:p-6 @5xl:mx-auto @5xl:w-full @5xl:max-w-xl">
           {view === 'compose' ? (
             <ReviewComposeCard
               accent={accent}
@@ -468,12 +470,12 @@ export function CustomerFlowPage() {
                 <Check className="h-7 w-7 stroke-[3]" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-xl font-bold tracking-tight">{t('flow.doneTitle')}</h2>
-                <p className="mx-auto max-w-xs text-[12.5px] leading-relaxed text-slate-500">{t('flow.doneDesc')}</p>
+                <h2 className="text-xl @2xl:text-2xl font-bold tracking-tight">{t('flow.doneTitle')}</h2>
+                <p className="mx-auto max-w-xs @2xl:max-w-sm text-[12.5px] @2xl:text-[15px] leading-relaxed text-slate-600">{t('flow.doneDesc')}</p>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 text-left">
-                <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-wrap">{reviewText}</p>
+                <p className="text-[13px] @2xl:text-[15px] leading-relaxed text-slate-800 whitespace-pre-wrap">{reviewText}</p>
                 <div className="mt-2.5 flex justify-end">
                   <button
                     type="button"
@@ -488,7 +490,7 @@ export function CustomerFlowPage() {
                 </div>
               </div>
 
-              <ol className="space-y-2 text-left text-[12.5px] font-medium text-slate-700">
+              <ol className="space-y-2 text-left text-[12.5px] @2xl:text-[14.5px] font-medium text-slate-700">
                 {[t('flow.doneStep1'), t('flow.doneStep2')].map((step, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span
@@ -506,7 +508,7 @@ export function CustomerFlowPage() {
                 href={formatReviewUrl(bizData.googleReviewUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-bold text-white shadow-md hover:brightness-105 transition-all"
+                className="flex h-12 @2xl:h-14 w-full items-center justify-center gap-2 rounded-xl @2xl:rounded-2xl text-[14px] @2xl:text-[16px] font-bold text-white shadow-md hover:brightness-110 transition-all"
                 style={{ backgroundColor: accent }}
               >
                 <span>{t('flow.openGoogle')}</span>
@@ -528,7 +530,13 @@ export function CustomerFlowPage() {
           )}
         </div>
 
+        {/* Desktop has room for the honesty promise under the card (phones keep the one-screen fit) */}
+        <p className="hidden @2xl:flex mt-5 items-center justify-center gap-1.5 text-[12.5px] text-slate-500">
+          <ShieldCheck className="h-4 w-4 text-emerald-600" />
+          <span>{t('flow.honestyNote')}</span>
+        </p>
       </main>
+      </div>
     </div>
   );
 }

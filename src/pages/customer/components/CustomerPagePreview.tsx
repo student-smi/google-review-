@@ -4,7 +4,7 @@ import { Info } from 'lucide-react';
 import { buildMoodDrafts } from '@server/ai/moodDrafts';
 import { HeroHeader } from './HeroHeader';
 import { ReviewComposeCard } from './ReviewComposeCard';
-import { safeColor, withAlpha, type FlowLang, type Mood } from './theme';
+import { useCustomerTheme, type FlowLang, type Mood } from './theme';
 
 export interface CustomerPagePreviewData {
   businessName: string;
@@ -63,8 +63,9 @@ function PreviewFrame({ data, chips, className }: CustomerPagePreviewProps) {
   const [seed, setSeed] = useState(0);
   const [note, setNote] = useState<string | null>(null);
 
-  const accent = safeColor(data.brandColorSecondary);
-  const brand = safeColor(data.brandColor, '#4338CA');
+  // Same theme logic as the live page (brand color, else logo color)
+  const theme = useCustomerTheme(data.brandColor, data.logoUrl);
+  const accent = theme.primary;
   const showingDraft = reviewText.trim().length > 0 && reviewText === lastDraft;
 
   // Fit the 360px phone into whatever width the dashboard column has
@@ -130,13 +131,9 @@ function PreviewFrame({ data, chips, className }: CustomerPagePreviewProps) {
           style={{ width: frameW, height: frameH, padding: BEZEL, transform: `scale(${scale})` }}
         >
           <div
-            className="relative h-full w-full overflow-y-auto overflow-x-hidden rounded-[32px] font-sans text-slate-900 [scrollbar-width:none]"
-            // The live page tints over a white body; the bezel here is dark, so
-            // lay the same tint over white explicitly.
-            style={{
-              backgroundColor: '#fff',
-              backgroundImage: `linear-gradient(${withAlpha(accent, 0.06)}, ${withAlpha(accent, 0.06)})`,
-            }}
+            // @container: sizes follow this 360px screen, not the dashboard's wide viewport
+            className="@container relative h-full w-full overflow-y-auto overflow-x-hidden rounded-[32px] font-sans text-slate-900 [scrollbar-width:none]"
+            style={{ backgroundColor: theme.surface }}
           >
             <HeroHeader
               businessName={data.businessName || 'Your Business'}
@@ -148,8 +145,7 @@ function PreviewFrame({ data, chips, className }: CustomerPagePreviewProps) {
               phone={data.phone}
               whatsapp={data.whatsapp}
               instagramUrl={data.instagramUrl}
-              brandColor={brand}
-              brandColorSecondary={accent}
+              theme={theme}
               language={language}
               onLanguageChange={setLanguage}
               previewMode
