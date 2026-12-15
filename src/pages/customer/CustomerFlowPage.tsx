@@ -5,14 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { copyToClipboard } from '@/lib/utils';
 import { buildMoodDrafts } from '@server/ai/moodDrafts';
 import { HeroHeader } from './components/HeroHeader';
-import {
-  SectionHeading,
-  MoodSelector,
-  ChipGrid,
-  ReviewEditor,
-  GenerateButton,
-  GoogleCTA
-} from './components/FlowSections';
+import { ReviewComposeCard } from './components/ReviewComposeCard';
 import { safeColor, withAlpha, type Mood, type FlowLang } from './components/theme';
 
 export interface ReviewOption {
@@ -129,8 +122,6 @@ export function CustomerFlowPage() {
   // Customer input. Nothing is pre-selected: no default mood, no default chips (no steering).
   const [mood, setMood] = useState<Mood | null>(null);
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
-  const [chipsExpanded, setChipsExpanded] = useState(false);
-  const [hiddenChipCount, setHiddenChipCount] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [language, setLanguage] = useState<FlowLang>('en');
@@ -423,8 +414,6 @@ export function CustomerFlowPage() {
     return <CustomerFlowSkeleton />;
   }
 
-  const sectionIndex = { mood: 1, chips: 2, review: chipsCatalog.length > 0 ? 3 : 2 };
-
   return (
     <div className="min-h-[100dvh] font-sans text-slate-900" style={{ backgroundColor: withAlpha(accent, 0.06) }}>
       {toast && (
@@ -456,75 +445,23 @@ export function CustomerFlowPage() {
       <main className="relative z-10 -mt-5 mx-auto w-full max-w-md px-2.5 pb-3 sm:px-0">
         <div className="rounded-3xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5 p-3 sm:p-4">
           {view === 'compose' ? (
-            <div className="space-y-3 animate-in fade-in duration-200">
-              {/* 1. Mood */}
-              <section className="space-y-2">
-                <SectionHeading index={sectionIndex.mood} title={t('flow.moodTitle')} accent={accent} />
-                <MoodSelector value={mood} onChange={handleMoodChange} accent={accent} />
-              </section>
-
-              {/* 2. Chips (only when the owner configured some) — clamped to 2 rows */}
-              {chipsCatalog.length > 0 && (
-                <section className="space-y-2">
-                  <SectionHeading
-                    index={sectionIndex.chips}
-                    title={t('flow.chipsTitle')}
-                    accent={accent}
-                    action={
-                      hiddenChipCount > 0 || chipsExpanded ? (
-                        <button
-                          type="button"
-                          onClick={() => setChipsExpanded((v) => !v)}
-                          className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold cursor-pointer"
-                          style={{ color: accent, backgroundColor: withAlpha(accent, 0.08) }}
-                        >
-                          {chipsExpanded ? t('flow.showLess') : `+${hiddenChipCount} ${t('flow.more')}`}
-                        </button>
-                      ) : undefined
-                    }
-                  />
-                  <ChipGrid
-                    chips={chipsCatalog}
-                    selected={selectedChips}
-                    onToggle={toggleChip}
-                    accent={accent}
-                    expanded={chipsExpanded}
-                    onHiddenCountChange={setHiddenChipCount}
-                  />
-                </section>
-              )}
-
-              {/* 3. Review */}
-              <section className="space-y-2">
-                <SectionHeading
-                  index={sectionIndex.review}
-                  title={t('flow.reviewTitle')}
-                  accent={accent}
-                  action={
-                    <GenerateButton
-                      onClick={handleGenerateDraft}
-                      disabled={!canGenerate}
-                      loading={isGenerating}
-                      isAnother={showingDraft}
-                      label={isGenerating ? t('flow.writing') : showingDraft ? t('flow.another') : t('flow.generate')}
-                      title={mood ? (showingDraft ? t('flow.anotherDraft') : t('flow.generate')) : t('flow.pickMoodFirst')}
-                      accent={accent}
-                    />
-                  }
-                />
-                <ReviewEditor
-                  value={reviewText}
-                  onChange={handleReviewChange}
-                  placeholder={mood === 'bad' ? t('flow.reviewPlaceholderBad') : t('flow.reviewPlaceholder')}
-                  isListening={isListening}
-                  onToggleVoice={handleToggleVoice}
-                  isGenerating={isGenerating}
-                  accent={accent}
-                />
-              </section>
-
-              <GoogleCTA onClick={handleGoToGoogle} hasText={hasText} accent={accent} />
-            </div>
+            <ReviewComposeCard
+              accent={accent}
+              mood={mood}
+              onMoodChange={handleMoodChange}
+              chips={chipsCatalog}
+              selectedChips={selectedChips}
+              onToggleChip={toggleChip}
+              reviewText={reviewText}
+              onReviewChange={handleReviewChange}
+              isListening={isListening}
+              onToggleVoice={handleToggleVoice}
+              isGenerating={isGenerating}
+              canGenerate={canGenerate}
+              showingDraft={showingDraft}
+              onGenerate={handleGenerateDraft}
+              onGoToGoogle={handleGoToGoogle}
+            />
           ) : (
             <div className="space-y-3 py-1 text-center animate-in zoom-in-95 duration-200">
               <div className="mx-auto h-14 w-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">

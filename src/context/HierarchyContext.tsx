@@ -37,6 +37,7 @@ export interface BusinessItem {
   googleReviewUrl: string;
   googlePlaceId?: string | null;
   brandColor?: string;
+  brandColorSecondary?: string;
   logoUrl?: string;
   coverImageUrl?: string | null;
   tagline?: string | null;

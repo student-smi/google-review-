@@ -28,6 +28,7 @@ import type { BusinessItem } from './DashboardLayout';
 import { apiFetch } from '@/lib/api';
 import { useHierarchy, type BranchItem } from '@/context/HierarchyContext';
 import { cn } from '@/lib/utils';
+import { CustomerPagePreview } from '@/pages/customer/components/CustomerPagePreview';
 
 const DEFAULT_CHIPS: string[] = [];
 
@@ -98,7 +99,6 @@ export function KeywordManagementPage() {
   const [aiStatusMsg, setAiStatusMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [previewSelectedChip, setPreviewSelectedChip] = useState<number>(0);
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [lastSavedText, setLastSavedText] = useState<string>('');
 
@@ -760,7 +760,7 @@ export function KeywordManagementPage() {
         </div>
 
         {/* Right Column: Live Mobile Standee Simulator (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
             <span className="flex items-center gap-1.5">
               <Smartphone className="h-4 w-4 text-purple-600" />
@@ -771,96 +771,23 @@ export function KeywordManagementPage() {
             </span>
           </div>
 
-          {/* Smartphone Bezel Simulator */}
-          <div className="rounded-[36px] p-4 bg-slate-900 border-4 border-slate-800 shadow-2xl max-w-sm mx-auto">
-            {/* Phone Screen Area */}
-            <div className="rounded-[28px] bg-slate-50 p-4 space-y-3.5 text-slate-900 shadow-inner">
-              {/* Phone Status Bar Mock */}
-              <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
-                <span>9:41</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span>5G</span>
-                </div>
-              </div>
-
-              {/* Brand Header */}
-              <div className="rounded-2xl bg-white p-3 border border-slate-200 shadow-2xs flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                    {activeBusiness?.name?.substring(0, 1) || 'U'}
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 leading-tight">
-                      {activeBusiness?.name || 'Upmark'}
-                    </h4>
-                    <span className="text-[10px] text-slate-400">Google Review Assistant</span>
-                  </div>
-                </div>
-                <Badge variant="outline" className="text-[9px] border-emerald-300 text-emerald-700 bg-emerald-50">
-                  Verified
-                </Badge>
-              </div>
-
-              {/* Customer Prompt */}
-              <div className="space-y-1">
-                <h3 className="text-sm font-extrabold text-slate-900">
-                  How was your experience today?
-                </h3>
-                <p className="text-[11px] text-slate-500 leading-tight">
-                  Tap what stood out. AI will write 3 authentic 5-star Google review options for you:
-                </p>
-              </div>
-
-              {/* Live Keyword Chips on Phone */}
-              <div className="flex flex-wrap gap-1.5 py-1">
-                {chips.length === 0 ? (
-                  <div className="w-full text-center py-4 text-[11px] text-slate-400 italic">
-                    Add keywords on the left to see live standee preview
-                  </div>
-                ) : (
-                  <>
-                    {chips.slice(0, 10).map((chip, idx) => {
-                      const isSelected = previewSelectedChip === idx;
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setPreviewSelectedChip(idx)}
-                          className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-purple-600 text-white border-purple-600 shadow-2xs scale-[1.02]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-purple-300'
-                          }`}
-                        >
-                          {isSelected ? `✓ ${chip}` : chip}
-                        </button>
-                      );
-                    })}
-                    {chips.length > 10 && (
-                      <span className="px-2 py-1 rounded-xl text-[10px] font-medium text-slate-400 bg-slate-100 border border-slate-200">
-                        +{chips.length - 10} more
-                      </span>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Voice button on phone */}
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-slate-400">Voice or details:</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs">
-                  🎙️ બોલીને લખો (Voice)
-                </span>
-              </div>
-
-              {/* Generate Button Mockup */}
-              <div className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                <span>૩ રિવ્યૂ બનાવો ✨ (Generate 3 Reviews)</span>
-              </div>
-            </div>
-          </div>
+          {/* Live preview of the real customer page (same components as /r/:code) */}
+          <CustomerPagePreview
+            chips={chips}
+            data={{
+              businessName: selectedBranch?.name || activeBusiness?.name || 'Your Business',
+              tagline: activeBusiness?.tagline,
+              logoUrl: activeBusiness?.logoUrl,
+              coverImageUrl: activeBusiness?.coverImageUrl,
+              address: selectedBranch?.address || activeBusiness?.address,
+              city: selectedBranch?.city || activeBusiness?.city,
+              phone: selectedBranch?.phone || activeBusiness?.phone,
+              whatsapp: activeBusiness?.whatsapp,
+              instagramUrl: activeBusiness?.instagramUrl,
+              brandColor: activeBusiness?.brandColor,
+              brandColorSecondary: activeBusiness?.brandColorSecondary
+            }}
+          />
 
           {/* Local SEO Benefit info */}
           <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-xs text-slate-600 space-y-1.5 shadow-2xs">

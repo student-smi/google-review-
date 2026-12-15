@@ -18,6 +18,8 @@ interface HeroHeaderProps {
   brandColorSecondary: string;
   language: FlowLang;
   onLanguageChange: (lang: FlowLang) => void;
+  /** Dashboard preview: links and buttons look real but go nowhere. */
+  previewMode?: boolean;
 }
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -47,8 +49,9 @@ export function HeroHeader(props: HeroHeaderProps) {
 
   const {
     businessName, tagline, logoUrl, coverImageUrl, address, city, googlePlaceId,
-    phone, whatsapp, instagramUrl, brandColor, brandColorSecondary, language, onLanguageChange
+    phone, whatsapp, instagramUrl, brandColor, brandColorSecondary, language, onLanguageChange, previewMode
   } = props;
+  const inert = previewMode ? { onClick: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
 
   const mapsUrl = buildMapsUrl(businessName, address, city, googlePlaceId);
   const whatsappDigits = (whatsapp || '').replace(/[^\d]/g, '');
@@ -107,23 +110,24 @@ export function HeroHeader(props: HeroHeaderProps) {
 
       {/* Identity (compact: the whole flow must fit one phone screen) */}
       <div className="relative z-10 flex flex-col items-center text-center px-4 pt-4">
-        <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-white p-0.5 shadow-lg ring-2 ring-white/40">
-          {logoUrl && !logoFailed ? (
+        {/* Logo tile: object-contain so any logo shape (square, wide, round) shows uncropped */}
+        {logoUrl && !logoFailed ? (
+          <div className="h-14 min-w-14 max-w-[10rem] sm:h-16 sm:min-w-16 rounded-2xl bg-white p-1.5 shadow-lg ring-2 ring-white/40 flex items-center justify-center">
             <img
               src={logoUrl}
               alt={businessName}
-              className="h-full w-full rounded-full object-cover"
+              className="h-full w-auto max-w-full object-contain"
               onError={() => setLogoFailed(true)}
             />
-          ) : (
-            <div
-              className="h-full w-full rounded-full flex items-center justify-center text-white text-xl font-bold"
-              style={{ backgroundColor: brandColor }}
-            >
-              {(businessName || 'B').charAt(0).toUpperCase()}
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div
+            className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl shadow-lg ring-2 ring-white/40 flex items-center justify-center text-white text-xl font-bold"
+            style={{ backgroundColor: brandColor }}
+          >
+            {(businessName || 'B').charAt(0).toUpperCase()}
+          </div>
+        )}
 
         <h1 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem] line-clamp-1">
           {businessName}
@@ -138,6 +142,7 @@ export function HeroHeader(props: HeroHeaderProps) {
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              {...inert}
               className="inline-flex min-w-0 items-center gap-1 rounded-full border border-white/30 bg-black/25 backdrop-blur-md px-2.5 h-8 text-[11.5px] font-semibold text-white hover:bg-black/35 transition-colors"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: withAlpha('#93C5FD', 1) }} />
@@ -155,6 +160,7 @@ export function HeroHeader(props: HeroHeaderProps) {
                 rel="noopener noreferrer"
                 aria-label={a.label}
                 title={a.label}
+                {...inert}
                 className="h-8 w-8 shrink-0 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-transform"
                 style={{ color: a.color }}
               >

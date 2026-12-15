@@ -31,12 +31,14 @@ import {
   ShieldAlert,
   ChevronRight,
   RefreshCw,
-  Crown
+  Crown,
+  Smartphone
 } from 'lucide-react';
 import { GooglePlacesAutocomplete, type GooglePlaceDetails } from '@/components/google/GooglePlacesAutocomplete';
 import { apiFetch, saveStoredBusinesses, saveActiveBusinessId } from '@/lib/api';
 import { useHierarchy } from '@/context/HierarchyContext';
 import { compressImageFile } from '@/lib/utils';
+import { CustomerPagePreview } from '@/pages/customer/components/CustomerPagePreview';
 import type { BusinessItem, LocationItem } from './DashboardLayout';
 
 const CATEGORY_OPTIONS = [
@@ -105,6 +107,7 @@ export function BusinessesPage() {
   const [whatsapp, setWhatsapp] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
   const [isCompressingCover, setIsCompressingCover] = useState(false);
+  const [showFormPreview, setShowFormPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -148,6 +151,7 @@ export function BusinessesPage() {
     setWhatsapp('');
     setInstagramUrl('');
     setError(null);
+    setShowFormPreview(false);
     setIsModalOpen(true);
   };
 
@@ -183,8 +187,21 @@ export function BusinessesPage() {
     setWhatsapp(biz.whatsapp || '');
     setInstagramUrl(biz.instagramUrl || '');
     setError(null);
+    setShowFormPreview(false);
     setIsModalOpen(true);
   };
+
+  // Chips shown in the live preview: the business being edited (new businesses have none yet)
+  const formPreviewChips = useMemo(() => {
+    const biz = editingBizId ? businesses.find((b) => b.id === editingBizId) : null;
+    if (!biz?.chipsJson) return [] as string[];
+    try {
+      const parsed = JSON.parse(biz.chipsJson);
+      return Array.isArray(parsed) ? parsed.filter((c: unknown): c is string => typeof c === 'string') : [];
+    } catch {
+      return [];
+    }
+  }, [editingBizId, businesses]);
 
   // Validate Google review link format
   const isValidGoogleUrl = Boolean(
@@ -853,8 +870,8 @@ export function BusinessesPage() {
       {/* 5. Add / Edit Business Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 my-auto overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl lg:max-w-5xl w-full max-h-[92vh] flex flex-col lg:flex-row shadow-2xl border border-slate-200 my-auto overflow-hidden animate-in fade-in zoom-in-95">
+            <div className={`p-4 sm:p-6 space-y-4 overflow-y-auto lg:flex-1 ${showFormPreview ? 'hidden lg:block' : ''}`}>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="h-9 w-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
@@ -867,12 +884,22 @@ export function BusinessesPage() {
                     <p className="text-xs text-slate-500">Configure business identity, category, contact & Google Places</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowFormPreview(true)}
+                    className="lg:hidden inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-bold text-purple-700"
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    <span>Preview</span>
+                  </button>
+                  <button
+                    onClick={() => setIsModalOpen(false)}
+                    className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               {error && (
@@ -1193,6 +1220,43 @@ export function BusinessesPage() {
                 </div>
               </form>
             </div>
+
+            {/* Live customer page preview — updates as the owner types */}
+            <aside
+              className={`lg:w-[360px] lg:shrink-0 lg:border-l border-slate-200 bg-slate-50 p-4 overflow-y-auto ${
+                showFormPreview ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                  <Smartphone className="h-4 w-4 text-purple-600" />
+                  <span>Live Customer Page Preview</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowFormPreview(false)}
+                  className="lg:hidden rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
+                >
+                  Back to form
+                </button>
+              </div>
+              <CustomerPagePreview
+                chips={formPreviewChips}
+                data={{
+                  businessName: name.trim() || 'Your Business',
+                  tagline: tagline.trim() || null,
+                  logoUrl: logoUrl.trim() || null,
+                  coverImageUrl: coverImageUrl.trim() || null,
+                  address: address.trim() || null,
+                  city: city || null,
+                  phone: phone.trim() || null,
+                  whatsapp: whatsapp.trim() || null,
+                  instagramUrl: instagramUrl.trim() || null,
+                  brandColor,
+                  brandColorSecondary: '#F59E0B'
+                }}
+              />
+            </aside>
           </div>
         </div>
       )}
