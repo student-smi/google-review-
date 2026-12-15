@@ -69,7 +69,7 @@ export function HeroHeader(props: HeroHeaderProps) {
   const showCover = Boolean(coverImageUrl) && !coverFailed;
 
   return (
-    <header className="relative w-full overflow-hidden pb-14 sm:pb-16">
+    <header className="relative w-full shrink-0 overflow-hidden pb-7">
       {/* Background: owner's cover photo, or a brand gradient */}
       <div className="absolute inset-0">
         {showCover ? (
@@ -89,27 +89,25 @@ export function HeroHeader(props: HeroHeaderProps) {
       </div>
 
       {/* Language switcher */}
-      <div className="relative z-10 flex justify-end px-3 pt-3">
-        <div className="flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 p-0.5 text-[11px] font-semibold">
-          {LANGS.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => onLanguageChange(l.code)}
-              aria-pressed={language === l.code}
-              className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                language === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-white/90 hover:text-white'
-              }`}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
+      <div className="absolute right-2 top-2 z-20 flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 p-0.5 text-[11px] font-semibold">
+        {LANGS.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            onClick={() => onLanguageChange(l.code)}
+            aria-pressed={language === l.code}
+            className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+              language === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-white/90 hover:text-white'
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
       </div>
 
-      {/* Identity */}
-      <div className="relative z-10 flex flex-col items-center text-center px-5 pt-1">
-        <div className="h-20 w-20 sm:h-[88px] sm:w-[88px] rounded-full bg-white p-1 shadow-xl ring-4 ring-white/30">
+      {/* Identity (compact: the whole flow must fit one phone screen) */}
+      <div className="relative z-10 flex flex-col items-center text-center px-4 pt-4">
+        <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-white p-0.5 shadow-lg ring-2 ring-white/40">
           {logoUrl && !logoFailed ? (
             <img
               src={logoUrl}
@@ -119,7 +117,7 @@ export function HeroHeader(props: HeroHeaderProps) {
             />
           ) : (
             <div
-              className="h-full w-full rounded-full flex items-center justify-center text-white text-2xl font-bold"
+              className="h-full w-full rounded-full flex items-center justify-center text-white text-xl font-bold"
               style={{ backgroundColor: brandColor }}
             >
               {(businessName || 'B').charAt(0).toUpperCase()}
@@ -127,42 +125,43 @@ export function HeroHeader(props: HeroHeaderProps) {
           )}
         </div>
 
-        <h1 className="mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem]">
+        <h1 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem] line-clamp-1">
           {businessName}
         </h1>
-        <p className="mt-1 text-[13px] sm:text-sm font-semibold text-white/90 drop-shadow max-w-[22rem]">
+        <p className="text-[12px] font-semibold text-white/90 drop-shadow max-w-[22rem] line-clamp-1">
           {tagline || t('flow.defaultTagline')}
         </p>
 
-        {addressLine && (
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/25 backdrop-blur-md px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-black/35 transition-colors"
-          >
-            <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: withAlpha('#93C5FD', 1) }} />
-            <span className="truncate max-w-[16rem] sm:max-w-[20rem]">{addressLine}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
-          </a>
-        )}
-
-        <nav className="mt-3 flex items-center gap-2 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2 py-1.5">
-          {actions.map((a) => (
+        <div className="mt-2 flex max-w-full items-center justify-center gap-1.5">
+          {addressLine && (
             <a
-              key={a.key}
-              href={a.href}
-              target={a.key === 'call' ? undefined : '_blank'}
+              href={mapsUrl}
+              target="_blank"
               rel="noopener noreferrer"
-              aria-label={a.label}
-              title={a.label}
-              className="h-9 w-9 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-transform"
-              style={{ color: a.color }}
+              className="inline-flex min-w-0 items-center gap-1 rounded-full border border-white/30 bg-black/25 backdrop-blur-md px-2.5 h-8 text-[11.5px] font-semibold text-white hover:bg-black/35 transition-colors"
             >
-              {a.icon}
+              <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: withAlpha('#93C5FD', 1) }} />
+              <span className="truncate">{addressLine}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
             </a>
-          ))}
-        </nav>
+          )}
+          {actions
+            .filter((a) => !(addressLine && a.key === 'maps'))
+            .map((a) => (
+              <a
+                key={a.key}
+                href={a.href}
+                target={a.key === 'call' ? undefined : '_blank'}
+                rel="noopener noreferrer"
+                aria-label={a.label}
+                title={a.label}
+                className="h-8 w-8 shrink-0 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-transform"
+                style={{ color: a.color }}
+              >
+                {a.icon}
+              </a>
+            ))}
+        </div>
       </div>
     </header>
   );

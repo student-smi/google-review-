@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, CheckCircle2, Copy, ExternalLink, ShieldCheck, ChevronLeft, User } from 'lucide-react';
+import { Check, CheckCircle2, Copy, ExternalLink, ShieldCheck, ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { copyToClipboard } from '@/lib/utils';
 import { buildMoodDrafts } from '@server/ai/moodDrafts';
@@ -75,32 +75,31 @@ function parseChips(d: any): string[] {
 
 export function CustomerFlowSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF7EF] font-sans select-none">
-      <div className="relative h-[300px] sm:h-[320px] bg-slate-300 animate-pulse">
-        <div className="absolute inset-x-0 top-12 flex flex-col items-center gap-3">
-          <div className="h-20 w-20 rounded-full bg-white/70" />
-          <div className="h-5 w-48 rounded-md bg-white/60" />
-          <div className="h-3.5 w-56 rounded-md bg-white/50" />
-          <div className="h-7 w-64 rounded-full bg-white/40" />
-          <div className="h-11 w-44 rounded-full bg-white/40" />
+    <div className="min-h-[100dvh] bg-[#FAF7EF] font-sans select-none">
+      <div className="relative h-[170px] bg-slate-300 animate-pulse">
+        <div className="absolute inset-x-0 top-4 flex flex-col items-center gap-1.5">
+          <div className="h-14 w-14 rounded-full bg-white/70" />
+          <div className="h-4 w-44 rounded-md bg-white/60" />
+          <div className="h-3 w-52 rounded-md bg-white/50" />
+          <div className="h-8 w-60 rounded-full bg-white/40" />
         </div>
       </div>
-      <div className="relative -mt-12 mx-auto w-full max-w-md px-3 sm:px-0">
-        <div className="rounded-3xl bg-white shadow-xl p-4 space-y-5">
-          <div className="h-5 w-52 rounded-md bg-slate-200 animate-pulse" />
+      <div className="relative -mt-5 mx-auto w-full max-w-md px-2.5 sm:px-0">
+        <div className="rounded-3xl bg-white shadow-xl p-3 space-y-3">
+          <div className="h-4 w-48 rounded-md bg-slate-200 animate-pulse" />
           <div className="grid grid-cols-3 gap-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+              <div key={i} className="h-[68px] rounded-xl bg-slate-100 animate-pulse" />
             ))}
           </div>
-          <div className="h-5 w-40 rounded-md bg-slate-200 animate-pulse" />
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="h-4 w-36 rounded-md bg-slate-200 animate-pulse" />
+          <div className="flex flex-wrap justify-center gap-1.5">
             {[20, 16, 14, 24, 28].map((w, i) => (
-              <div key={i} className="h-9 rounded-lg bg-slate-100 animate-pulse" style={{ width: `${w * 4}px` }} />
+              <div key={i} className="h-8 rounded-lg bg-slate-100 animate-pulse" style={{ width: `${w * 4}px` }} />
             ))}
           </div>
-          <div className="h-32 rounded-xl bg-slate-100 animate-pulse" />
-          <div className="h-12 rounded-xl bg-amber-200/80 animate-pulse" />
+          <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+          <div className="h-11 rounded-xl bg-amber-200/80 animate-pulse" />
         </div>
       </div>
     </div>
@@ -130,8 +129,9 @@ export function CustomerFlowPage() {
   // Customer input. Nothing is pre-selected: no default mood, no default chips (no steering).
   const [mood, setMood] = useState<Mood | null>(null);
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
+  const [chipsExpanded, setChipsExpanded] = useState(false);
+  const [hiddenChipCount, setHiddenChipCount] = useState(0);
   const [reviewText, setReviewText] = useState('');
-  const [customerName, setCustomerName] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [language, setLanguage] = useState<FlowLang>('en');
 
@@ -378,7 +378,6 @@ export function CustomerFlowPage() {
         body: JSON.stringify({
           event: 'google_click',
           reviewText: text || undefined,
-          customerName: customerName.trim() || undefined,
           chips: selectedChips,
           language,
           mood: mood || undefined
@@ -419,7 +418,7 @@ export function CustomerFlowPage() {
   const sectionIndex = { mood: 1, chips: 2, review: chipsCatalog.length > 0 ? 3 : 2 };
 
   return (
-    <div className="min-h-screen font-sans text-slate-900" style={{ backgroundColor: withAlpha(accent, 0.06) }}>
+    <div className="min-h-[100dvh] font-sans text-slate-900" style={{ backgroundColor: withAlpha(accent, 0.06) }}>
       {toast && (
         <div className="fixed top-3 inset-x-4 z-50 mx-auto max-w-sm pointer-events-none animate-in slide-in-from-top-3 duration-300">
           <div className="flex items-center gap-2.5 rounded-2xl bg-slate-900/95 px-4 py-3 text-xs font-bold text-white shadow-2xl backdrop-blur-md">
@@ -446,30 +445,52 @@ export function CustomerFlowPage() {
         onLanguageChange={setLanguage}
       />
 
-      <main className="relative z-10 -mt-10 mx-auto w-full max-w-md px-3 pb-8 sm:px-0">
-        <div className="rounded-3xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5 p-4 sm:p-5">
+      <main className="relative z-10 -mt-5 mx-auto w-full max-w-md px-2.5 pb-3 sm:px-0">
+        <div className="rounded-3xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5 p-3 sm:p-4">
           {view === 'compose' ? (
-            <div className="space-y-5 animate-in fade-in duration-200">
+            <div className="space-y-3 animate-in fade-in duration-200">
               {/* 1. Mood */}
-              <section className="space-y-3">
-                <SectionHeading index={sectionIndex.mood} title={t('flow.moodTitle')} description={t('flow.moodDesc')} accent={accent} />
+              <section className="space-y-2">
+                <SectionHeading index={sectionIndex.mood} title={t('flow.moodTitle')} accent={accent} />
                 <MoodSelector value={mood} onChange={handleMoodChange} accent={accent} />
               </section>
 
-              {/* 2. Chips (only when the owner configured some) */}
+              {/* 2. Chips (only when the owner configured some) — clamped to 2 rows */}
               {chipsCatalog.length > 0 && (
-                <section className="space-y-3">
-                  <SectionHeading index={sectionIndex.chips} title={t('flow.chipsTitle')} description={t('flow.chipsDesc')} accent={accent} />
-                  <ChipGrid chips={chipsCatalog} selected={selectedChips} onToggle={toggleChip} accent={accent} />
+                <section className="space-y-2">
+                  <SectionHeading
+                    index={sectionIndex.chips}
+                    title={t('flow.chipsTitle')}
+                    accent={accent}
+                    action={
+                      hiddenChipCount > 0 || chipsExpanded ? (
+                        <button
+                          type="button"
+                          onClick={() => setChipsExpanded((v) => !v)}
+                          className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold cursor-pointer"
+                          style={{ color: accent, backgroundColor: withAlpha(accent, 0.08) }}
+                        >
+                          {chipsExpanded ? t('flow.showLess') : `+${hiddenChipCount} ${t('flow.more')}`}
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                  <ChipGrid
+                    chips={chipsCatalog}
+                    selected={selectedChips}
+                    onToggle={toggleChip}
+                    accent={accent}
+                    expanded={chipsExpanded}
+                    onHiddenCountChange={setHiddenChipCount}
+                  />
                 </section>
               )}
 
               {/* 3. Review */}
-              <section className="space-y-3">
+              <section className="space-y-2">
                 <SectionHeading
                   index={sectionIndex.review}
                   title={t('flow.reviewTitle')}
-                  description={t('flow.reviewDesc')}
                   accent={accent}
                   action={
                     <RegenerateButton
@@ -489,24 +510,12 @@ export function CustomerFlowPage() {
                   isGenerating={isGenerating}
                   accent={accent}
                 />
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3">
-                  <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value.slice(0, 60))}
-                    placeholder={t('flow.namePlaceholder')}
-                    className="h-9 w-full bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                  />
-                </div>
               </section>
 
-              <div className="sticky bottom-3 z-20 -mx-1 rounded-2xl bg-white/90 px-1 pt-1 backdrop-blur-sm">
-                <GoogleCTA onClick={handleGoToGoogle} hasText={hasText} accent={accent} />
-              </div>
+              <GoogleCTA onClick={handleGoToGoogle} hasText={hasText} accent={accent} />
             </div>
           ) : (
-            <div className="space-y-4 py-2 text-center animate-in zoom-in-95 duration-200">
+            <div className="space-y-3 py-1 text-center animate-in zoom-in-95 duration-200">
               <div className="mx-auto h-14 w-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
                 <Check className="h-7 w-7 stroke-[3]" />
               </div>
@@ -555,6 +564,10 @@ export function CustomerFlowPage() {
                 <span>{t('flow.openGoogle')}</span>
                 <ExternalLink className="h-4 w-4" />
               </a>
+              <p className="flex items-center justify-center gap-1.5 text-[10.5px] text-slate-500">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                <span>{t('flow.honestyNote')}</span>
+              </p>
               <button
                 type="button"
                 onClick={() => setView('compose')}
@@ -567,10 +580,6 @@ export function CustomerFlowPage() {
           )}
         </div>
 
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[10.5px] text-slate-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          <span>{t('flow.honestyNote')}</span>
-        </p>
       </main>
     </div>
   );
