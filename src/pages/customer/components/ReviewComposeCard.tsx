@@ -38,7 +38,7 @@ export function ReviewComposeCard(props: ReviewComposeCardProps) {
   const sectionIndex = { mood: 1, chips: 2, review: chips.length > 0 ? 3 : 2 };
 
   return (
-    <div className="space-y-3 @2xl:space-y-5 animate-in fade-in duration-200">
+    <div className="flex flex-1 flex-col gap-[clamp(0.75rem,calc(var(--vh,1dvh)*4_-_0.85rem),1.5rem)] @2xl:gap-5 animate-in fade-in duration-200">
       {/* 1. Mood */}
       <section className="space-y-2 @2xl:space-y-3">
         <SectionHeading index={sectionIndex.mood} title={t('flow.moodTitle')} accent={accent} />
@@ -76,8 +76,8 @@ export function ReviewComposeCard(props: ReviewComposeCardProps) {
         </section>
       )}
 
-      {/* 3. Review */}
-      <section className="space-y-2 @2xl:space-y-3">
+      {/* 3. Review (grows on tall phones so the card reaches the bottom of the screen) */}
+      <section className="flex flex-1 flex-col gap-2 @2xl:gap-3">
         <SectionHeading
           index={sectionIndex.review}
           title={t('flow.reviewTitle')}

@@ -132,8 +132,8 @@ function PreviewFrame({ data, chips, className }: CustomerPagePreviewProps) {
         >
           <div
             // @container: sizes follow this 360px screen, not the dashboard's wide viewport
-            className="@container relative h-full w-full overflow-y-auto overflow-x-hidden rounded-[32px] font-sans text-slate-900 [scrollbar-width:none]"
-            style={{ backgroundColor: theme.surface }}
+            className="@container relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden rounded-[32px] font-sans text-slate-900 [scrollbar-width:none]"
+            style={{ backgroundColor: theme.surface, ['--vh' as string]: `${SCREEN_H / 100}px` }}
           >
             <HeroHeader
               businessName={data.businessName || 'Your Business'}
@@ -150,8 +150,8 @@ function PreviewFrame({ data, chips, className }: CustomerPagePreviewProps) {
               onLanguageChange={setLanguage}
               previewMode
             />
-            <main className="relative z-10 -mt-5 w-full px-2.5 pb-3">
-              <div className="rounded-3xl bg-white p-3 shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5">
+            <main className="relative z-10 -mt-5 flex w-full flex-1 flex-col px-2.5 pb-2.5">
+              <div className="flex flex-1 flex-col rounded-3xl bg-white p-3 shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5">
                 <ReviewComposeCard
                   accent={accent}
                   mood={mood}

@@ -68,7 +68,7 @@ export function MoodSelector({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(m.key)}
-            className={`relative rounded-xl @2xl:rounded-2xl border-2 px-1 py-2 @2xl:py-3.5 flex flex-col items-center text-center transition-all cursor-pointer active:scale-[0.97] ${
+            className={`relative rounded-xl @2xl:rounded-2xl border-2 px-1 py-[clamp(0.5rem,calc(var(--vh,1dvh)*3_-_0.7rem),1.25rem)] @2xl:py-3.5 flex flex-col items-center text-center transition-all cursor-pointer active:scale-[0.97] ${
               selected ? 'shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
             }`}
             style={selected ? { borderColor: accent, backgroundColor: withAlpha(accent, 0.08) } : undefined}
@@ -196,10 +196,10 @@ export function ReviewEditor({
   const { t } = useTranslation();
   return (
     <div
-      className="rounded-xl @2xl:rounded-2xl border bg-white transition-shadow focus-within:ring-4"
+      className="flex flex-1 flex-col rounded-xl @2xl:rounded-2xl border bg-white transition-shadow focus-within:ring-4"
       style={{ borderColor: isListening ? accent : '#CBD5E1', ['--tw-ring-color' as string]: withAlpha(accent, 0.15) }}
     >
-      <div className="relative">
+      <div className="relative flex flex-1">
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value.slice(0, REVIEW_MAX_CHARS))}
@@ -207,7 +207,7 @@ export function ReviewEditor({
           rows={3}
           maxLength={REVIEW_MAX_CHARS}
           disabled={isGenerating}
-          className="block w-full resize-none rounded-xl bg-transparent px-3 @2xl:px-4 pt-2 @2xl:pt-3 pb-0.5 @2xl:min-h-[92px] text-[13.5px] @2xl:text-[16px] leading-snug @2xl:leading-relaxed text-slate-800 placeholder:text-slate-500 focus:outline-none disabled:opacity-60"
+          className="block w-full flex-1 resize-none rounded-xl bg-transparent px-3 @2xl:px-4 pt-2 @2xl:pt-3 pb-0.5 @2xl:min-h-[92px] text-[13.5px] @2xl:text-[16px] leading-snug @2xl:leading-relaxed text-slate-800 placeholder:text-slate-500 focus:outline-none disabled:opacity-60"
         />
         {isGenerating && (
           <div className="absolute inset-0 flex items-center justify-center gap-2 text-[12px] font-semibold text-slate-600">

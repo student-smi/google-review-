@@ -71,7 +71,7 @@ export function HeroHeader(props: HeroHeaderProps) {
   const showCover = Boolean(coverImageUrl) && !coverFailed;
 
   return (
-    <header className="relative w-full shrink-0 overflow-hidden pb-7 @2xl:pb-16 @5xl:flex @5xl:w-[42%] @5xl:pb-0">
+    <header className="relative w-full shrink-0 overflow-hidden pb-[clamp(1.75rem,calc(var(--vh,1dvh)*10_-_2.25rem),4rem)] @2xl:pb-16 @5xl:flex @5xl:w-[42%] @5xl:pb-0">
       {/* Background: owner's cover photo under a brand-tinted veil, or a brand gradient */}
       <div className="absolute inset-0">
         {showCover ? (
@@ -109,7 +109,7 @@ export function HeroHeader(props: HeroHeaderProps) {
       </div>
 
       {/* Identity (compact: the whole flow must fit one phone screen) */}
-      <div className="flex flex-col items-center text-center px-4 pt-4 @2xl:pt-12">
+      <div className="flex flex-col items-center text-center px-4 pt-[clamp(1rem,calc(var(--vh,1dvh)*10_-_3rem),3rem)] @2xl:pt-12">
         {/* Logo tile: object-contain so any logo shape (square, wide, round) shows uncropped */}
         {logoUrl && !logoFailed ? (
           <div className="h-14 min-w-14 max-w-[10rem] @2xl:h-20 @2xl:min-w-20 @2xl:max-w-[15rem] rounded-2xl bg-white p-1.5 @2xl:p-2 shadow-xl ring-4 ring-white/15 flex items-center justify-center">

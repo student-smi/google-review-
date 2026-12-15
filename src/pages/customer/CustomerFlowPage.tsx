@@ -427,7 +427,7 @@ export function CustomerFlowPage() {
         </div>
       )}
 
-      <div className="@5xl:flex @5xl:min-h-[100dvh]">
+      <div className="flex min-h-[100dvh] flex-col @5xl:flex-row">
       <HeroHeader
         businessName={bizData.businessName}
         tagline={bizData.tagline}
@@ -444,8 +444,8 @@ export function CustomerFlowPage() {
         onLanguageChange={setLanguage}
       />
 
-      <main className="relative z-10 -mt-5 @2xl:-mt-10 mx-auto w-full max-w-md @2xl:max-w-xl px-2.5 @2xl:px-0 pb-3 @2xl:pb-8 @5xl:mt-0 @5xl:max-w-none @5xl:flex-1 @5xl:flex @5xl:flex-col @5xl:justify-center @5xl:px-12 @5xl:py-6">
-        <div className="rounded-3xl @2xl:rounded-[28px] bg-white shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 p-3 @2xl:p-6 @5xl:mx-auto @5xl:w-full @5xl:max-w-xl">
+      <main className="relative z-10 -mt-5 @2xl:-mt-10 mx-auto w-full max-w-md @2xl:max-w-xl px-2.5 @2xl:px-0 pb-2.5 @2xl:pb-8 flex flex-1 flex-col @2xl:block @5xl:mt-0 @5xl:max-w-none @5xl:flex-1 @5xl:flex @5xl:flex-col @5xl:justify-center @5xl:px-12 @5xl:py-6">
+        <div className="flex flex-1 flex-col @2xl:block rounded-3xl @2xl:rounded-[28px] bg-white shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 p-3 @2xl:p-6 @5xl:mx-auto @5xl:w-full @5xl:max-w-xl">
           {view === 'compose' ? (
             <ReviewComposeCard
               accent={accent}
