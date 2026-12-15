@@ -169,11 +169,43 @@ const UNSUPPORTED_CLAIMS = [
   /स्टाफ|५\s*स्टार|સ્ટાફ|૫\s*સ્ટાર/
 ];
 
+const SCRIPT_RANGES: Partial<Record<DraftLang, RegExp>> = { hi: /[ऀ-ॿ]/g, gu: /[઀-૿]/g };
+
+/**
+ * True when a Hindi/Gujarati draft is mostly in its own script (business name and chips may stay
+ * in English letters). Models sometimes slip into romanised text, which reads wrong to the customer.
+ */
+export function isInTargetScript(text: string, lang: DraftLang, keepAsIs: string[] = []): boolean {
+  const range = SCRIPT_RANGES[lang];
+  if (!range) return true;
+  let rest = text;
+  for (const k of keepAsIs) if (k) rest = rest.split(k).join(' ');
+  const native = (rest.match(range) || []).length;
+  const latin = (rest.match(/[A-Za-z]/g) || []).length;
+  return native > 0 && native / (native + latin) >= 0.6;
+}
+
+// Accusations / defamation risk — never from the AI unless the customer said it themselves.
+const ACCUSATIONS = [/\bcheat(ed|ing|s)?\b/i, /\bfraud\b/i, /\bscam(med)?\b/i, /\bfake\b/i, /\bliars?\b/i, /\brude\b/i, /\bworst\b/i, /\bpathetic\b/i, /धोखा|ठग|ધોખો|છેતર/];
+
+// A "bad" draft must not read as praise.
+const PRAISE = [
+  /\b(loved|amazing|excellent|awesome|fantastic|wonderful|outstanding|perfect)\b/i,
+  /\bhighly recommend/i,
+  /शानदार|बेहतरीन|ઉત્તમ|શાનદાર/
+];
+
 /**
  * Cleans an AI-written draft and checks it only uses what the customer gave us.
  * Returns null when the draft should be replaced by a template.
  */
-export function sanitizeMoodDraft(raw: string, chips: string[], ownWords: string, maxWords = 60): string | null {
+export function sanitizeMoodDraft(
+  raw: string,
+  chips: string[],
+  ownWords: string,
+  maxWords = 60,
+  mood?: ReviewMood
+): string | null {
   let text = String(raw || '')
     .replace(/^["'“”\s]+|["'“”\s]+$/g, '')
     .replace(/\s+/g, ' ')
@@ -181,10 +213,11 @@ export function sanitizeMoodDraft(raw: string, chips: string[], ownWords: string
   if (!text) return null;
 
   const allowed = `${chips.join(' ')} ${ownWords}`.toLowerCase();
-  for (const pattern of UNSUPPORTED_CLAIMS) {
+  for (const pattern of [...UNSUPPORTED_CLAIMS, ...ACCUSATIONS]) {
     const match = text.match(pattern);
     if (match && !allowed.includes(match[0].toLowerCase())) return null;
   }
+  if (mood === 'bad' && PRAISE.some((p) => p.test(text))) return null;
 
   const words = text.split(' ');
   if (words.length > maxWords) {
@@ -197,5 +230,6 @@ export function sanitizeMoodDraft(raw: string, chips: string[], ownWords: string
     }
     text = kept || `${words.slice(0, maxWords).join(' ')}.`;
   }
+  if (!/[.!?।]$/.test(text)) text += /[\u0900-\u097F]/.test(text) ? '।' : '.';
   return text.slice(0, REVIEW_DRAFT_MAX_CHARS);
 }

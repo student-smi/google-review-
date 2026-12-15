@@ -10,7 +10,7 @@ import {
   MoodSelector,
   ChipGrid,
   ReviewEditor,
-  RegenerateButton,
+  GenerateButton,
   GoogleCTA
 } from './components/FlowSections';
 import { safeColor, withAlpha, type Mood, type FlowLang } from './components/theme';
@@ -139,7 +139,7 @@ export function CustomerFlowPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const lastDraftRef = useRef(''); // last text we generated (to tell it apart from customer's own words)
   const notesRef = useRef(''); // customer's own words used as input for drafts
-  const optionsCacheRef = useRef<{ key: string; options: ReviewOption[]; next: number; source: 'template' | 'ai' } | null>(null);
+  const optionsCacheRef = useRef<{ key: string; options: ReviewOption[]; next: number } | null>(null);
   const templateSeedRef = useRef(0);
   const aiCallsRef = useRef(0); // AI calls this page session (capped to protect the daily quota)
 
@@ -194,6 +194,7 @@ export function CustomerFlowPage() {
   const hasText = reviewText.trim().length > 0;
   const canGenerate = mood !== null && !isGenerating;
   const isOwnWords = hasText && reviewText !== lastDraftRef.current;
+  const showingDraft = hasText && reviewText === lastDraftRef.current;
 
   const showToast = (text: string) => {
     setToast(text);
@@ -207,21 +208,13 @@ export function CustomerFlowPage() {
     setReviewText(text);
   };
 
-  // Instant local draft whenever mood / chips / language change — no network, no AI quota.
-  // Never overwrites words the customer typed or spoke themselves.
+  // A generated draft must always match the current mood/chips/language: if the customer changes
+  // any of them, clear the old draft (never their own typed words) so they generate a fresh one.
   useEffect(() => {
-    if (!mood) return;
-    if (reviewText && reviewText !== lastDraftRef.current) return;
-    const options = buildMoodDrafts({
-      businessName: bizData.businessName,
-      mood,
-      chips: selectedChips,
-      ownWords: notesRef.current,
-      lang: language,
-      seed: templateSeedRef.current
-    });
-    optionsCacheRef.current = { key: draftKey(notesRef.current), options, next: 1, source: 'template' };
-    applyDraft(options[0].text);
+    if (reviewText && reviewText === lastDraftRef.current) {
+      lastDraftRef.current = '';
+      setReviewText(notesRef.current);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, selectedChips, language]);
 
@@ -269,29 +262,34 @@ export function CustomerFlowPage() {
     recognition.start();
   };
 
-  const MAX_AI_CALLS_PER_VISIT = 2;
+  const MAX_AI_CALLS_PER_VISIT = 3;
 
-  // 🔄 "Try another draft":
-  //  1. cycle through options we already have (free),
-  //  2. Good/Excellent: ask the AI for a fresh, honest wording (capped per visit),
-  //  3. otherwise (Bad, cap reached, AI failed): new local template variants.
+  // ✨ Generate / 🔄 another:
+  //  1. show the next unseen AI draft we already have for these inputs (free),
+  //  2. otherwise ask the AI for 3 new drafts (any mood), capped per visit,
+  //  3. cap reached: cycle the drafts we have; nothing for these inputs → local template (fail-open).
   const handleGenerateDraft = async () => {
     if (!canGenerate || !mood) return;
 
     const ownWords = isOwnWords ? reviewText.trim() : notesRef.current;
     notesRef.current = ownWords;
     const key = draftKey(ownWords);
+    const cached = optionsCacheRef.current && optionsCacheRef.current.key === key ? optionsCacheRef.current : null;
 
-    const cached = optionsCacheRef.current;
-    if (cached && cached.key === key && cached.next < cached.options.length) {
+    if (cached && cached.next < cached.options.length) {
       applyDraft(cached.options[cached.next].text);
       cached.next += 1;
       return;
     }
 
-    const localDrafts = () => {
+    if (aiCallsRef.current >= MAX_AI_CALLS_PER_VISIT) {
+      if (cached && cached.options.length > 0) {
+        cached.next = 1;
+        applyDraft(cached.options[0].text);
+        return;
+      }
       templateSeedRef.current += 1;
-      return buildMoodDrafts({
+      const options = buildMoodDrafts({
         businessName: bizData.businessName,
         mood,
         chips: selectedChips,
@@ -299,12 +297,7 @@ export function CustomerFlowPage() {
         lang: language,
         seed: templateSeedRef.current
       });
-    };
-
-    const shouldUseAi = mood !== 'bad' && aiCallsRef.current < MAX_AI_CALLS_PER_VISIT && cached?.source !== 'ai';
-    if (!shouldUseAi) {
-      const options = localDrafts();
-      optionsCacheRef.current = { key, options, next: 1, source: 'template' };
+      optionsCacheRef.current = { key, options, next: 1 };
       applyDraft(options[0].text);
       return;
     }
@@ -319,7 +312,7 @@ export function CustomerFlowPage() {
       }).catch(() => {});
     }
 
-    let options: ReviewOption[] = [];
+    let fresh: ReviewOption[] = [];
     try {
       const res = await fetch('/api/ai/review-draft', {
         method: 'POST',
@@ -338,18 +331,33 @@ export function CustomerFlowPage() {
       });
       const data = (await res.json()) as any;
       if (Array.isArray(data?.drafts)) {
-        options = data.drafts.filter((d: any) => typeof d?.text === 'string' && d.text.trim());
+        fresh = data.drafts.filter((d: any) => typeof d?.text === 'string' && d.text.trim());
       }
     } catch (err) {
       console.warn('Draft API failed, using local template:', err);
     }
 
-    // Fail-open: local templates if AI/quota/network fails
-    const source: 'ai' | 'template' = options.length > 0 ? 'ai' : 'template';
-    if (options.length === 0) options = localDrafts();
+    // Fail-open: local template if AI/quota/network fails
+    if (fresh.length === 0) {
+      templateSeedRef.current += 1;
+      fresh = buildMoodDrafts({
+        businessName: bizData.businessName,
+        mood,
+        chips: selectedChips,
+        ownWords,
+        lang: language,
+        seed: templateSeedRef.current
+      });
+    }
 
-    optionsCacheRef.current = { key, options, next: 1, source };
-    applyDraft(options[0].text);
+    // Keep earlier drafts for these inputs so they can be cycled after the cap
+    const seen = new Set((cached?.options || []).map((o) => o.text));
+    const unique = fresh.filter((o) => !seen.has(o.text));
+    const pool = [...(cached?.options || []), ...unique];
+    const start = (cached?.options.length || 0);
+    const first = pool[start] || pool[0];
+    optionsCacheRef.current = { key, options: pool, next: pool.indexOf(first) + 1 };
+    applyDraft(first.text);
     setIsGenerating(false);
   };
 
@@ -493,11 +501,14 @@ export function CustomerFlowPage() {
                   title={t('flow.reviewTitle')}
                   accent={accent}
                   action={
-                    <RegenerateButton
+                    <GenerateButton
                       onClick={handleGenerateDraft}
                       disabled={!canGenerate}
-                      spinning={isGenerating}
-                      title={mood ? t('flow.anotherDraft') : t('flow.pickMoodFirst')}
+                      loading={isGenerating}
+                      isAnother={showingDraft}
+                      label={isGenerating ? t('flow.writing') : showingDraft ? t('flow.another') : t('flow.generate')}
+                      title={mood ? (showingDraft ? t('flow.anotherDraft') : t('flow.generate')) : t('flow.pickMoodFirst')}
+                      accent={accent}
                     />
                   }
                 />

@@ -1,5 +1,5 @@
 import { validateReviewDraft, getFallbackTemplate, getFallbackTemplates, countWords, enforceWordCount } from './guardrails';
-import { buildMoodDrafts, sanitizeMoodDraft, type ReviewMood } from './moodDrafts';
+import { buildMoodDrafts, sanitizeMoodDraft, isInTargetScript, type ReviewMood } from './moodDrafts';
 
 export interface GenerateReviewDraftParams {
   businessName: string;
@@ -18,14 +18,90 @@ export interface GenerateReviewDraftParams {
   mood?: ReviewMood | null;
 }
 
-const MOOD_SENTIMENT: Record<'good' | 'excellent', string> = {
+const MOOD_SENTIMENT: Record<ReviewMood, string> = {
   excellent: 'very positive and warm',
-  good: 'positive but measured. Do NOT use superlatives such as "best", "amazing", "perfect", "outstanding" or "exceptional"'
+  good: 'positive but measured. Do NOT use superlatives such as "best", "amazing", "perfect", "outstanding" or "exceptional"',
+  bad:
+    'honestly disappointed but calm and constructive. Say what did not meet expectations and that you hope it improves. ' +
+    'No praise, no insults, no accusations (cheating, fraud, scam), no legal or health claims, no ALL CAPS'
+};
+
+// Model for customer review drafts. Tested Dec 2026 on en/hi/gu:
+//  - llama-3.2-3b / llama-3.1-8b-fast: broken Hindi/Gujarati (wrong script, garbled), embellish facts.
+//  - llama-3.3-70b-fast: clean hi/gu, sticks to the customer's highlights. ~60 neurons/call,
+//    so calls are capped (3 per visit on the client, 25/day per business in routes/ai.ts).
+export const MOOD_DRAFT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+// Style-only variation so drafts don't all read alike. These change HOW it is said, never WHAT.
+const STYLE_ANGLES = [
+  'Draft 1 short (1-2 sentences). Draft 2 medium (2-3 sentences). Draft 3 in between.',
+  'Draft 1 starts with how the visit felt. Draft 2 starts by naming a highlight. Draft 3 starts with the business name.',
+  'Draft 1 casual and conversational. Draft 2 simple and direct. Draft 3 friendly but brief.',
+  'Draft 1 mentions the highlights in one sentence. Draft 2 spreads them over two sentences. Draft 3 ends with a short closing line.'
+];
+
+const GOOD_EXAMPLE_HIGHLIGHTS = '"Fast Service", "Quality"';
+const MOOD_EXAMPLES: Record<ReviewMood, { ok: string; notOk: string }> = {
+  excellent: {
+    ok: 'Really happy with my visit! The fast service and the quality both stood out. Will happily come back.',
+    notOk: 'Amazing place, the staff were so polite and the prices are great. 5 stars! (adds staff, prices and stars the customer never mentioned)'
+  },
+  good: {
+    ok: 'Good visit overall. Service was quick and the quality was what I expected.',
+    notOk: 'Best place in town, perfect service and super clean! (superlatives and an invented "clean")'
+  },
+  bad: {
+    ok: 'Not a great visit this time. The service was slow and the quality was below what I expected. Hope it improves.',
+    notOk: 'Worst place ever, they cheat customers and the staff were rude. (accusations and invented staff)'
+  }
 };
 
 /**
- * Mood-aware drafts. "bad" never goes to the AI: an honest template is safer than
- * a model that drifts positive or writes something defamatory.
+ * Pulls the list of drafts out of whatever shape Workers AI returns:
+ * {drafts}, {response: {drafts}}, {response: "json"}, OpenAI-style {choices[0].message.content},
+ * and slightly broken JSON (e.g. missing commas between strings).
+ */
+export function extractDraftList(response: any): string[] | null {
+  const pick = (v: any): string[] | null =>
+    Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : x?.text || x?.review || x?.draft || '')).filter(Boolean) : null;
+
+  const direct = pick(response?.drafts) || pick(response?.response?.drafts);
+  if (direct?.length) return direct;
+
+  const raw: string =
+    typeof response === 'string'
+      ? response
+      : typeof response?.response === 'string'
+      ? response.response
+      : typeof response?.choices?.[0]?.message?.content === 'string'
+      ? response.choices[0].message.content
+      : '';
+  if (!raw) return null;
+
+  const cleaned = raw.replace(/```(json)?/gi, '').trim();
+  const obj = cleaned.match(/\{[\s\S]*\}/);
+  if (obj) {
+    try {
+      const parsed = pick(JSON.parse(obj[0])?.drafts);
+      if (parsed?.length) return parsed;
+    } catch {}
+  }
+
+  // Lenient fallback: every reasonably long quoted string after "drafts"
+  const body = cleaned.slice(Math.max(0, cleaned.indexOf('drafts') + 6));
+  const strings = [...body.matchAll(/"((?:[^"\\]|\\.){12,})"/g)].map((m) => {
+    try {
+      return JSON.parse(`"${m[1]}"`) as string;
+    } catch {
+      return m[1];
+    }
+  });
+  return strings.length ? strings : null;
+}
+
+/**
+ * Mood-aware AI drafts (all moods, including "bad"). Output is checked by sanitizeMoodDraft;
+ * templates are only the fail-open backup when the AI fails or every draft is rejected.
  */
 async function generateMoodReviewDrafts(
   aiBinding: any,
@@ -34,7 +110,7 @@ async function generateMoodReviewDrafts(
   const { businessName, chips, freeText, language, seed, mood } = params;
   const templates = buildMoodDrafts({ businessName, mood, chips, ownWords: freeText, lang: language, seed });
 
-  if (!aiBinding || mood === 'bad') {
+  if (!aiBinding) {
     return { drafts: templates, usedFallback: true };
   }
 
@@ -47,54 +123,53 @@ async function generateMoodReviewDrafts(
       : language === 'hinglish'
       ? 'Hinglish (Hindi written in English letters)'
       : 'English';
+  const variation = typeof seed === 'number' ? Math.abs(seed) : Date.now();
+  const styleAngle = STYLE_ANGLES[variation % STYLE_ANGLES.length];
+  const example = MOOD_EXAMPLES[mood];
 
   const systemPrompt = `You help a real customer put their OWN experience at "${businessName}" into words for a Google review.
 STRICT HONESTY RULES:
-1. Use ONLY the highlights and note the customer gave. Mention every selected highlight.
+1. Use ONLY the highlights and note the customer gave. Mention every selected highlight (you may rephrase it naturally).
 2. Do NOT add anything they did not say: no staff, cleanliness, prices, food items, ambience, family, star ratings, dates or names.
 3. Overall sentiment: ${MOOD_SENTIMENT[mood]}.
-4. Each review: 15 to 45 words, natural and conversational, written in first person.
-5. Language: ${languageRule}.
-6. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]} with three differently-worded reviews.`;
+4. Each review: 12 to 45 words, natural, first person, sounds like a real person typing on a phone.
+5. Language: ${languageRule}. Write every draft fully in this language and script, even if the customer's note is in another language or in English letters: translate its meaning. Only the business name and highlight names may stay as written.
+6. Make the three drafts clearly different from each other. ${styleAngle}
+7. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}.
+
+Example for highlights ${GOOD_EXAMPLE_HIGHLIGHTS} (English, same mood):
+GOOD: "${example.ok}"
+NOT ALLOWED: "${example.notOk}"`;
 
   const userPrompt = `Business: ${businessName}
+Customer's mood: ${mood}
 Customer's highlights: ${highlights}
 Customer's own note: ${freeText ? `"${freeText}"` : '(none)'}
-Variation id: ${seed || Date.now()}`;
+Variation id: ${variation}`;
 
   try {
-    const response = await aiBinding.run('@cf/meta/llama-3.2-3b-instruct', {
+    const response = await aiBinding.run(MOOD_DRAFT_MODEL, {
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ],
-      max_tokens: 500,
-      temperature: 0.8
+      max_tokens: 360,
+      temperature: 0.95
     });
 
-    let list: unknown[] | null = null;
-    if (Array.isArray((response as any)?.drafts)) list = (response as any).drafts;
-    else if (Array.isArray((response as any)?.response?.drafts)) list = (response as any).response.drafts;
-    else {
-      const raw = typeof response === 'string' ? response : typeof response?.response === 'string' ? response.response : '';
-      const match = raw.replace(/```(json)?/gi, '').match(/\{[\s\S]*\}/);
-      if (match) {
-        try {
-          const parsed = JSON.parse(match[0]);
-          if (Array.isArray(parsed?.drafts)) list = parsed.drafts;
-        } catch {}
-      }
-    }
+    const list = extractDraftList(response);
 
     if (!list || list.length === 0) {
-      return { drafts: templates, usedFallback: true, debug: { error: 'parse_or_shape_error' } };
+      const rawPreview = typeof response === 'string' ? response : JSON.stringify(response ?? null);
+      return { drafts: templates, usedFallback: true, debug: { error: 'parse_or_shape_error', raw: rawPreview.slice(0, 600) } };
     }
 
     let replaced = 0;
     const drafts = templates.map((tpl, i) => {
       const item: any = list![i];
       const rawText = typeof item === 'string' ? item : item?.text || item?.review || item?.draft || '';
-      const clean = sanitizeMoodDraft(rawText, chips, freeText);
+      const sanitized = sanitizeMoodDraft(rawText, chips, freeText, 60, mood);
+      const clean = sanitized && isInTargetScript(sanitized, language, [businessName, ...chips]) ? sanitized : null;
       if (!clean) replaced++;
       const text = clean || tpl.text;
       return { id: `ai_${mood}_${i + 1}`, title: tpl.title, text, wordCount: countWords(text) };

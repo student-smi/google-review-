@@ -90,15 +90,33 @@ describe('sanitizeMoodDraft (AI output check)', () => {
 });
 
 describe('generateCustomerReviewDraft with mood', () => {
-  it('never calls the AI for a bad experience', async () => {
+  it('uses the AI for a bad experience but rejects praise and accusations', async () => {
     let called = false;
-    const ai = { run: async () => { called = true; return { drafts: ['Loved it!'] }; } };
+    const ai = {
+      run: async () => {
+        called = true;
+        return {
+          drafts: [
+            'Loved it, amazing quality!',
+            'Worst place, they cheat customers on quality.',
+            'Not happy with the quality this time. Hope it gets better.'
+          ]
+        };
+      }
+    };
     const res = await generateCustomerReviewDraft(ai, {
       businessName: 'Cafe One', chips: ['Quality'], freeText: '', language: 'en', tone: 'warm', mood: 'bad'
     });
-    expect(called).toBe(false);
-    expect(res.usedFallback).toBe(true);
-    expect(res.drafts[0].text).toMatch(/Cafe One/);
+    expect(called).toBe(true);
+    expect(res.usedFallback).toBe(false);
+    expect(res.drafts[0].text).not.toMatch(/loved|amazing/i); // replaced by honest template
+    expect(res.drafts[1].text).not.toMatch(/cheat|worst/i);
+    expect(res.drafts[2].text).toBe('Not happy with the quality this time. Hope it gets better.');
+  });
+
+  it('keeps an accusation only when the customer said it themselves', () => {
+    expect(sanitizeMoodDraft('The billing felt like a scam to me.', [], '')).toBeNull();
+    expect(sanitizeMoodDraft('Felt like a scam, as I said.', [], 'felt like a scam')).not.toBeNull();
   });
 
   it('replaces AI drafts that invent details with honest templates', async () => {
@@ -122,5 +140,20 @@ describe('generateCustomerReviewDraft with mood', () => {
     });
     expect(res.usedFallback).toBe(true);
     expect(res.drafts[0].text).toContain('Cafe One');
+  });
+});
+
+describe('isInTargetScript', () => {
+  it('accepts native-script Hindi/Gujarati with English business/chip names', async () => {
+    const { isInTargetScript } = await import('../../server/ai/moodDrafts');
+    expect(isInTargetScript('Upmark માં Practical Training સારું રહ્યું, ટ્રેનરે દરેક શંકા દૂર કરી.', 'gu', ['Upmark', 'Practical Training'])).toBe(true);
+    expect(isInTargetScript('Upmark में ट्रेनिंग अच्छी थी।', 'hi', ['Upmark'])).toBe(true);
+  });
+
+  it('rejects romanised drafts for hi/gu, and ignores the check for English', async () => {
+    const { isInTargetScript } = await import('../../server/ai/moodDrafts');
+    expect(isInTargetScript('Upmark ma mari visit sahi rahi, trainer ne har doubt clear kiya.', 'gu', ['Upmark'])).toBe(false);
+    expect(isInTargetScript('Upmark ka experience achha tha.', 'hi', ['Upmark'])).toBe(false);
+    expect(isInTargetScript('Good visit.', 'en')).toBe(true);
   });
 });

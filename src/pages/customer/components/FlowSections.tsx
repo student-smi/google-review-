@@ -236,16 +236,23 @@ export function ReviewEditor({
   );
 }
 
-export function RegenerateButton({
+export function GenerateButton({
   onClick,
   disabled,
-  spinning,
-  title
+  loading,
+  isAnother,
+  label,
+  title,
+  accent
 }: {
   onClick: () => void;
   disabled: boolean;
-  spinning: boolean;
+  loading: boolean;
+  /** A generated draft is showing: offer another one instead of "Generate". */
+  isAnother: boolean;
+  label: string;
   title: string;
+  accent: string;
 }) {
   return (
     <button
@@ -253,10 +260,19 @@ export function RegenerateButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      aria-label={title}
-      className="h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+      className="shrink-0 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold transition-all cursor-pointer active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+      style={
+        isAnother
+          ? { color: accent, backgroundColor: withAlpha(accent, 0.1) }
+          : { color: '#fff', backgroundColor: accent, boxShadow: `0 4px 12px -4px ${withAlpha(accent, 0.6)}` }
+      }
     >
-      <RefreshCw className={`h-4 w-4 ${spinning ? 'animate-spin' : ''}`} />
+      {isAnother ? (
+        <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+      ) : (
+        <Sparkles className={`h-3.5 w-3.5 ${loading ? 'animate-pulse' : ''}`} />
+      )}
+      <span>{label}</span>
     </button>
   );
 }

@@ -12,6 +12,9 @@ import type { Env } from './public';
 
 export const aiRoutes = new Hono<{ Bindings: Env }>();
 
+// Customer draft AI calls per business per day (70B model ~60 neurons/call; free tier is 10k neurons/day).
+const DAILY_AI_DRAFTS_PER_BUSINESS = 25;
+
 // Customer AI Review Draft Endpoint
 aiRoutes.post('/review-draft', async (c) => {
   const body = await c.req.json().catch(() => ({}));
@@ -107,7 +110,7 @@ aiRoutes.post('/review-draft', async (c) => {
     console.warn('Rate limiter error:', err);
   }
 
-  // 2. Per-Business Daily Quota Safeguard (Free Tier: 100/day max per business)
+  // 2. Per-Business Daily Quota Safeguard (Free Tier: 25/day max per business)
   let quotaAvailable = true;
   if (businessId) {
     try {
@@ -117,7 +120,7 @@ aiRoutes.post('/review-draft', async (c) => {
         .where(and(eq(aiUsageDaily.businessId, businessId), eq(aiUsageDaily.day, today)))
         .limit(1);
 
-      if (usage && usage.callCount >= 100) {
+      if (usage && usage.callCount >= DAILY_AI_DRAFTS_PER_BUSINESS) {
         quotaAvailable = false;
       }
     } catch (err) {
