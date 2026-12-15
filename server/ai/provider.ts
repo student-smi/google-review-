@@ -1,4 +1,5 @@
 import { validateReviewDraft, getFallbackTemplate, getFallbackTemplates, countWords, enforceWordCount } from './guardrails';
+import { buildMoodDrafts, sanitizeMoodDraft, type ReviewMood } from './moodDrafts';
 
 export interface GenerateReviewDraftParams {
   businessName: string;
@@ -13,12 +14,107 @@ export interface GenerateReviewDraftParams {
   language: 'en' | 'hi' | 'gu' | 'hinglish';
   tone: 'warm' | 'concise' | 'formal';
   seed?: number;
+  /** Customer's own mood from the review page. When set, the honest mood-aware path is used. */
+  mood?: ReviewMood | null;
+}
+
+const MOOD_SENTIMENT: Record<'good' | 'excellent', string> = {
+  excellent: 'very positive and warm',
+  good: 'positive but measured. Do NOT use superlatives such as "best", "amazing", "perfect", "outstanding" or "exceptional"'
+};
+
+/**
+ * Mood-aware drafts. "bad" never goes to the AI: an honest template is safer than
+ * a model that drifts positive or writes something defamatory.
+ */
+async function generateMoodReviewDrafts(
+  aiBinding: any,
+  params: GenerateReviewDraftParams & { mood: ReviewMood }
+): Promise<{ drafts: Array<{ id: string; title: string; text: string; wordCount: number }>; usedFallback: boolean; debug?: any }> {
+  const { businessName, chips, freeText, language, seed, mood } = params;
+  const templates = buildMoodDrafts({ businessName, mood, chips, ownWords: freeText, lang: language, seed });
+
+  if (!aiBinding || mood === 'bad') {
+    return { drafts: templates, usedFallback: true };
+  }
+
+  const highlights = chips.length > 0 ? chips.map((c) => `"${c}"`).join(', ') : '(none selected)';
+  const languageRule =
+    language === 'hi'
+      ? 'Hindi in Devanagari script'
+      : language === 'gu'
+      ? 'Gujarati script'
+      : language === 'hinglish'
+      ? 'Hinglish (Hindi written in English letters)'
+      : 'English';
+
+  const systemPrompt = `You help a real customer put their OWN experience at "${businessName}" into words for a Google review.
+STRICT HONESTY RULES:
+1. Use ONLY the highlights and note the customer gave. Mention every selected highlight.
+2. Do NOT add anything they did not say: no staff, cleanliness, prices, food items, ambience, family, star ratings, dates or names.
+3. Overall sentiment: ${MOOD_SENTIMENT[mood]}.
+4. Each review: 15 to 45 words, natural and conversational, written in first person.
+5. Language: ${languageRule}.
+6. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]} with three differently-worded reviews.`;
+
+  const userPrompt = `Business: ${businessName}
+Customer's highlights: ${highlights}
+Customer's own note: ${freeText ? `"${freeText}"` : '(none)'}
+Variation id: ${seed || Date.now()}`;
+
+  try {
+    const response = await aiBinding.run('@cf/meta/llama-3.2-3b-instruct', {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ],
+      max_tokens: 500,
+      temperature: 0.8
+    });
+
+    let list: unknown[] | null = null;
+    if (Array.isArray((response as any)?.drafts)) list = (response as any).drafts;
+    else if (Array.isArray((response as any)?.response?.drafts)) list = (response as any).response.drafts;
+    else {
+      const raw = typeof response === 'string' ? response : typeof response?.response === 'string' ? response.response : '';
+      const match = raw.replace(/```(json)?/gi, '').match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed?.drafts)) list = parsed.drafts;
+        } catch {}
+      }
+    }
+
+    if (!list || list.length === 0) {
+      return { drafts: templates, usedFallback: true, debug: { error: 'parse_or_shape_error' } };
+    }
+
+    let replaced = 0;
+    const drafts = templates.map((tpl, i) => {
+      const item: any = list![i];
+      const rawText = typeof item === 'string' ? item : item?.text || item?.review || item?.draft || '';
+      const clean = sanitizeMoodDraft(rawText, chips, freeText);
+      if (!clean) replaced++;
+      const text = clean || tpl.text;
+      return { id: `ai_${mood}_${i + 1}`, title: tpl.title, text, wordCount: countWords(text) };
+    });
+
+    return { drafts, usedFallback: replaced === drafts.length };
+  } catch (err: any) {
+    console.warn('Workers AI mood draft failed, using templates:', err);
+    return { drafts: templates, usedFallback: true, debug: { error: String(err?.message || err) } };
+  }
 }
 
 export async function generateCustomerReviewDraft(
   aiBinding: any,
   params: GenerateReviewDraftParams
 ): Promise<{ drafts: Array<{ id: string; title: string; text: string; wordCount: number }>; usedFallback: boolean; debug?: any }> {
+  if (params.mood === 'bad' || params.mood === 'good' || params.mood === 'excellent') {
+    return generateMoodReviewDrafts(aiBinding, { ...params, mood: params.mood });
+  }
+
   const { businessName, category, address, city, chips, freeText, language, seed } = params;
   const fallbacks = getFallbackTemplates(businessName, chips, freeText, language, category, city, seed);
 

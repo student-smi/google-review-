@@ -36,6 +36,7 @@ import {
 import { GooglePlacesAutocomplete, type GooglePlaceDetails } from '@/components/google/GooglePlacesAutocomplete';
 import { apiFetch, saveStoredBusinesses, saveActiveBusinessId } from '@/lib/api';
 import { useHierarchy } from '@/context/HierarchyContext';
+import { compressImageFile } from '@/lib/utils';
 import type { BusinessItem, LocationItem } from './DashboardLayout';
 
 const CATEGORY_OPTIONS = [
@@ -99,6 +100,11 @@ export function BusinessesPage() {
   const [verifiedPlace, setVerifiedPlace] = useState<GooglePlaceDetails | null>(null);
   const [brandColor, setBrandColor] = useState('#2563EB');
   const [logoUrl, setLogoUrl] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [isCompressingCover, setIsCompressingCover] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,6 +143,10 @@ export function BusinessesPage() {
     setVerifiedPlace(null);
     setBrandColor('#2563EB');
     setLogoUrl('');
+    setCoverImageUrl('');
+    setTagline('');
+    setWhatsapp('');
+    setInstagramUrl('');
     setError(null);
     setIsModalOpen(true);
   };
@@ -168,6 +178,10 @@ export function BusinessesPage() {
     setVerifiedPlace(null);
     setBrandColor(biz.brandColor || '#2563EB');
     setLogoUrl(biz.logoUrl || '');
+    setCoverImageUrl(biz.coverImageUrl || '');
+    setTagline(biz.tagline || '');
+    setWhatsapp(biz.whatsapp || '');
+    setInstagramUrl(biz.instagramUrl || '');
     setError(null);
     setIsModalOpen(true);
   };
@@ -212,7 +226,12 @@ export function BusinessesPage() {
       googleReviewUrl: googleReviewUrl.trim(),
       brandColor,
       brandColorSecondary: '#F59E0B',
-      logoUrl: logoUrl.trim() || undefined
+      logoUrl: logoUrl.trim() || undefined,
+      // null (not undefined) so clearing a field in edit mode actually removes it
+      coverImageUrl: coverImageUrl.trim() || null,
+      tagline: tagline.trim() || null,
+      whatsapp: whatsapp.replace(/[^\d+]/g, '') || null,
+      instagramUrl: instagramUrl.trim() || null
     };
 
     try {
@@ -1049,6 +1068,94 @@ export function BusinessesPage() {
                       </label>
                     </div>
                   </div>
+                </div>
+
+                {/* Customer Review Page Profile: cover photo, tagline, socials */}
+                <div className="space-y-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold text-slate-800">Customer Review Page</Label>
+                    <span className="text-[10px] text-slate-500 font-medium">Shown when customers scan your QR</span>
+                  </div>
+
+                  {/* Cover photo */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] font-semibold text-slate-700">Cover Photo (shop / interior)</Label>
+                    {coverImageUrl ? (
+                      <div className="relative h-24 w-full rounded-lg overflow-hidden border border-slate-300 bg-white">
+                        <img src={coverImageUrl} alt="Cover Preview" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setCoverImageUrl('')}
+                          className="absolute top-1.5 right-1.5 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center text-[11px] shadow-sm hover:bg-rose-600 cursor-pointer"
+                          title="Remove Cover Photo"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="h-16 w-full rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400 text-[11px] font-medium">
+                        No cover photo — brand color gradient will be used
+                      </div>
+                    )}
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer border border-indigo-200 transition-colors">
+                      <span>{isCompressingCover ? 'Optimizing…' : '📁 Choose Cover Photo (JPG/PNG)'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setIsCompressingCover(true);
+                          try {
+                            setCoverImageUrl(await compressImageFile(file, 1280, 800, 0.72));
+                          } catch {
+                            setError('Could not read that image. Please try a different JPG or PNG.');
+                          } finally {
+                            setIsCompressingCover(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Tagline */}
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-700">Tagline</Label>
+                    <Input
+                      value={tagline}
+                      onChange={(e) => setTagline(e.target.value.slice(0, 80))}
+                      placeholder="e.g. Your feedback helps us serve you better!"
+                      className="text-xs h-8 bg-white"
+                    />
+                  </div>
+
+                  {/* Socials */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-semibold text-slate-700">WhatsApp Number</Label>
+                      <Input
+                        value={whatsapp}
+                        onChange={(e) => setWhatsapp(e.target.value)}
+                        placeholder="e.g. 919876543210"
+                        inputMode="tel"
+                        className="text-xs h-8 bg-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-semibold text-slate-700">Instagram Link</Label>
+                      <Input
+                        value={instagramUrl}
+                        onChange={(e) => setInstagramUrl(e.target.value)}
+                        placeholder="https://instagram.com/yourshop"
+                        className="text-xs h-8 bg-white"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    Call & Maps buttons use the phone number and address above. Empty fields are hidden on the customer page.
+                  </p>
                 </div>
 
                 {/* Brand Color */}

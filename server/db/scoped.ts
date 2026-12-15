@@ -96,6 +96,10 @@ export function createScopedDb(db: DbClient, ownerId: string) {
       address?: string;
       city?: string;
       logoUrl?: string;
+      coverImageUrl?: string | null;
+      tagline?: string | null;
+      whatsapp?: string | null;
+      instagramUrl?: string | null;
       brandVoice?: string;
       brandColor?: string;
       brandColorSecondary?: string;
@@ -133,6 +137,10 @@ export function createScopedDb(db: DbClient, ownerId: string) {
         address: string;
         city: string;
         logoUrl: string;
+        coverImageUrl: string | null;
+        tagline: string | null;
+        whatsapp: string | null;
+        instagramUrl: string | null;
         brandVoice: string;
         brandColor: string;
         brandColorSecondary: string;

@@ -38,6 +38,10 @@ export interface BusinessItem {
   googlePlaceId?: string | null;
   brandColor?: string;
   logoUrl?: string;
+  coverImageUrl?: string | null;
+  tagline?: string | null;
+  whatsapp?: string | null;
+  instagramUrl?: string | null;
   qrCode?: {
     id: string;
     code: string;

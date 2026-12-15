@@ -40,6 +40,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
     chipsJson?: string | null;
     googleReviewUrl: string;
     logoUrl?: string | null;
+    phone?: string | null;
+    coverImageUrl?: string | null;
+    tagline?: string | null;
+    whatsapp?: string | null;
+    instagramUrl?: string | null;
     brandColor: string;
     brandColorSecondary: string;
     styleJson: string;
@@ -80,6 +85,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
           chipsJson: businesses.chipsJson,
           googleReviewUrl: businesses.googleReviewUrl,
           logoUrl: businesses.logoUrl,
+          phone: businesses.phone,
+          coverImageUrl: businesses.coverImageUrl,
+          tagline: businesses.tagline,
+          whatsapp: businesses.whatsapp,
+          instagramUrl: businesses.instagramUrl,
           brandColor: businesses.brandColor,
           brandColorSecondary: businesses.brandColorSecondary,
           styleJson: qrCodes.styleJson
@@ -106,6 +116,7 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
         let address = q.address;
         let city = q.city;
         let name = q.businessName;
+        let phone = q.phone;
 
         if (q.branchId) {
           try {
@@ -121,6 +132,7 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
               if (branchLoc.address) address = branchLoc.address;
               if (branchLoc.city) city = branchLoc.city;
               if (branchLoc.name) name = branchLoc.name;
+              if (branchLoc.phone) phone = branchLoc.phone;
             }
           } catch (e) {
             console.warn('Branch enrich error:', e);
@@ -140,6 +152,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
           chipsJson: chipsJson,
           googleReviewUrl: reviewUrl.startsWith('http') ? reviewUrl : `https://${reviewUrl}`,
           logoUrl: q.logoUrl,
+          phone: phone || null,
+          coverImageUrl: q.coverImageUrl || null,
+          tagline: q.tagline || null,
+          whatsapp: q.whatsapp || null,
+          instagramUrl: q.instagramUrl || null,
           brandColor: q.brandColor,
           brandColorSecondary: q.brandColorSecondary,
           styleJson: q.styleJson
@@ -168,6 +185,12 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
             bizChipsJson: businesses.chipsJson,
             bizReviewUrl: businesses.googleReviewUrl,
             logoUrl: businesses.logoUrl,
+            phone: businesses.phone,
+            locPhone: locations.phone,
+            coverImageUrl: businesses.coverImageUrl,
+            tagline: businesses.tagline,
+            whatsapp: businesses.whatsapp,
+            instagramUrl: businesses.instagramUrl,
             brandColor: businesses.brandColor,
             brandColorSecondary: businesses.brandColorSecondary
           })
@@ -199,6 +222,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
             chipsJson: matchedLoc.locChipsJson || matchedLoc.bizChipsJson,
             googleReviewUrl: reviewUrl.startsWith('http') ? reviewUrl : `https://${reviewUrl}`,
             logoUrl: matchedLoc.logoUrl,
+            phone: matchedLoc.locPhone || matchedLoc.phone || null,
+            coverImageUrl: matchedLoc.coverImageUrl || null,
+            tagline: matchedLoc.tagline || null,
+            whatsapp: matchedLoc.whatsapp || null,
+            instagramUrl: matchedLoc.instagramUrl || null,
             brandColor: matchedLoc.brandColor,
             brandColorSecondary: matchedLoc.brandColorSecondary,
             styleJson: '{}'
@@ -232,6 +260,7 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
           let effectivePlaceId = matched.googlePlaceId;
           let effectiveAddress = matched.address;
           let effectiveCity = matched.city;
+          let effectivePhone = matched.phone;
 
           // Check if primary branch has chips or updated review URL
           try {
@@ -249,6 +278,7 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
               if (bestLoc.googlePlaceId) effectivePlaceId = bestLoc.googlePlaceId;
               if (bestLoc.address) effectiveAddress = bestLoc.address;
               if (bestLoc.city) effectiveCity = bestLoc.city;
+              if (bestLoc.phone) effectivePhone = bestLoc.phone;
             }
           } catch (e) {
             console.warn('Primary location lookup warning:', e);
@@ -269,6 +299,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
               ? effectiveReviewUrl
               : `https://${effectiveReviewUrl}`,
             logoUrl: matched.logoUrl,
+            phone: effectivePhone || null,
+            coverImageUrl: matched.coverImageUrl || null,
+            tagline: matched.tagline || null,
+            whatsapp: matched.whatsapp || null,
+            instagramUrl: matched.instagramUrl || null,
             brandColor: matched.brandColor,
             brandColorSecondary: matched.brandColorSecondary,
             styleJson: '{}'
@@ -298,6 +333,12 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
             bizChipsJson: businesses.chipsJson,
             bizReviewUrl: businesses.googleReviewUrl,
             logoUrl: businesses.logoUrl,
+            phone: businesses.phone,
+            locPhone: locations.phone,
+            coverImageUrl: businesses.coverImageUrl,
+            tagline: businesses.tagline,
+            whatsapp: businesses.whatsapp,
+            instagramUrl: businesses.instagramUrl,
             brandColor: businesses.brandColor,
             brandColorSecondary: businesses.brandColorSecondary
           })
@@ -331,6 +372,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
             chipsJson: matchedLoc.locChipsJson || matchedLoc.bizChipsJson,
             googleReviewUrl: reviewUrl.startsWith('http') ? reviewUrl : `https://${reviewUrl}`,
             logoUrl: matchedLoc.logoUrl,
+            phone: matchedLoc.locPhone || matchedLoc.phone || null,
+            coverImageUrl: matchedLoc.coverImageUrl || null,
+            tagline: matchedLoc.tagline || null,
+            whatsapp: matchedLoc.whatsapp || null,
+            instagramUrl: matchedLoc.instagramUrl || null,
             brandColor: matchedLoc.brandColor,
             brandColorSecondary: matchedLoc.brandColorSecondary,
             styleJson: '{}'
@@ -402,6 +448,11 @@ export async function resolveQrPayload(env: Env, rawCode: string, isPreview = fa
               ? matched.googleReviewUrl
               : `https://${matched.googleReviewUrl}`,
             logoUrl: matched.logoUrl,
+            phone: matched.phone || null,
+            coverImageUrl: matched.coverImageUrl || null,
+            tagline: matched.tagline || null,
+            whatsapp: matched.whatsapp || null,
+            instagramUrl: matched.instagramUrl || null,
             brandColor: matched.brandColor,
             brandColorSecondary: matched.brandColorSecondary,
             styleJson: '{}'

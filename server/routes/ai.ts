@@ -31,6 +31,7 @@ aiRoutes.post('/review-draft', async (c) => {
     turnstileToken,
     seed
   } = body;
+  const mood = ['bad', 'good', 'excellent'].includes(body?.mood) ? (body.mood as 'bad' | 'good' | 'excellent') : null;
 
   const today = new Date().toISOString().split('T')[0];
   const now = Math.floor(Date.now() / 1000);
@@ -84,7 +85,8 @@ aiRoutes.post('/review-draft', async (c) => {
         freeText,
         language,
         tone,
-        seed: typeof seed === 'number' ? seed : Date.now()
+        seed: typeof seed === 'number' ? seed : Date.now(),
+        mood
       });
       return c.json({ ...fallback, draft: fallback.drafts[0]?.text || '', rateLimited: true });
     }
@@ -136,7 +138,8 @@ aiRoutes.post('/review-draft', async (c) => {
     freeText,
     language,
     tone,
-    seed: typeof seed === 'number' ? seed : Date.now()
+    seed: typeof seed === 'number' ? seed : Date.now(),
+    mood
   });
 
   // 4. Log Anonymized Event & Increment Usage

@@ -89,6 +89,10 @@ export const businesses = sqliteTable('businesses', {
   address: text('address'),
   city: text('city'),
   logoUrl: text('logo_url'),
+  coverImageUrl: text('cover_image_url'), // Hero banner on the customer review page
+  tagline: text('tagline'), // Short line under the business name on the customer page
+  whatsapp: text('whatsapp'), // WhatsApp number (digits, with country code)
+  instagramUrl: text('instagram_url'),
   brandVoice: text('brand_voice').default('warm_grateful').notNull(), // warm_grateful, professional, concise, enthusiastic
   brandColor: text('brand_color').default('#4338CA').notNull(), // Primary accent
   brandColorSecondary: text('brand_color_secondary').default('#D97706').notNull(), // Saffron accent

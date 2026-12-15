@@ -1,0 +1,169 @@
+import { useState, type ReactNode } from 'react';
+import { Phone, MapPin, Instagram, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { withAlpha, type FlowLang } from './theme';
+
+interface HeroHeaderProps {
+  businessName: string;
+  tagline?: string | null;
+  logoUrl?: string | null;
+  coverImageUrl?: string | null;
+  address?: string | null;
+  city?: string | null;
+  googlePlaceId?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  instagramUrl?: string | null;
+  brandColor: string;
+  brandColorSecondary: string;
+  language: FlowLang;
+  onLanguageChange: (lang: FlowLang) => void;
+}
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.43-.06-.13-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z" />
+    </svg>
+  );
+}
+
+function buildMapsUrl(name: string, address?: string | null, city?: string | null, placeId?: string | null) {
+  const query = [name, address || city].filter(Boolean).join(', ');
+  const base = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  return placeId ? `${base}&query_place_id=${encodeURIComponent(placeId)}` : base;
+}
+
+const LANGS: Array<{ code: FlowLang; label: string }> = [
+  { code: 'en', label: 'EN' },
+  { code: 'hi', label: 'हिं' },
+  { code: 'gu', label: 'ગુ' }
+];
+
+export function HeroHeader(props: HeroHeaderProps) {
+  const { t } = useTranslation();
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
+
+  const {
+    businessName, tagline, logoUrl, coverImageUrl, address, city, googlePlaceId,
+    phone, whatsapp, instagramUrl, brandColor, brandColorSecondary, language, onLanguageChange
+  } = props;
+
+  const mapsUrl = buildMapsUrl(businessName, address, city, googlePlaceId);
+  const whatsappDigits = (whatsapp || '').replace(/[^\d]/g, '');
+  const instagramHref = instagramUrl
+    ? instagramUrl.startsWith('http')
+      ? instagramUrl
+      : `https://instagram.com/${instagramUrl.replace(/^@/, '')}`
+    : '';
+  const addressLine = [address, address && city && !address.includes(city) ? city : null].filter(Boolean).join(', ') || city || '';
+
+  const actions = [
+    phone ? { key: 'call', href: `tel:${phone.replace(/[^\d+]/g, '')}`, label: t('flow.call'), icon: <Phone className="h-4 w-4" />, color: '#334155' } : null,
+    whatsappDigits ? { key: 'wa', href: `https://wa.me/${whatsappDigits}`, label: t('flow.whatsapp'), icon: <WhatsAppIcon className="h-4 w-4" />, color: '#16A34A' } : null,
+    { key: 'maps', href: mapsUrl, label: t('flow.directions'), icon: <MapPin className="h-4 w-4" />, color: '#2563EB' },
+    instagramHref ? { key: 'ig', href: instagramHref, label: t('flow.instagram'), icon: <Instagram className="h-4 w-4" />, color: '#DB2777' } : null
+  ].filter(Boolean) as Array<{ key: string; href: string; label: string; icon: ReactNode; color: string }>;
+
+  const showCover = Boolean(coverImageUrl) && !coverFailed;
+
+  return (
+    <header className="relative w-full overflow-hidden pb-14 sm:pb-16">
+      {/* Background: owner's cover photo, or a brand gradient */}
+      <div className="absolute inset-0">
+        {showCover ? (
+          <img
+            src={coverImageUrl!}
+            alt=""
+            className="h-full w-full object-cover"
+            onError={() => setCoverFailed(true)}
+          />
+        ) : (
+          <div
+            className="h-full w-full"
+            style={{ background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColorSecondary} 100%)` }}
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/45 to-black/60" />
+      </div>
+
+      {/* Language switcher */}
+      <div className="relative z-10 flex justify-end px-3 pt-3">
+        <div className="flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 p-0.5 text-[11px] font-semibold">
+          {LANGS.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => onLanguageChange(l.code)}
+              aria-pressed={language === l.code}
+              className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                language === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-white/90 hover:text-white'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Identity */}
+      <div className="relative z-10 flex flex-col items-center text-center px-5 pt-1">
+        <div className="h-20 w-20 sm:h-[88px] sm:w-[88px] rounded-full bg-white p-1 shadow-xl ring-4 ring-white/30">
+          {logoUrl && !logoFailed ? (
+            <img
+              src={logoUrl}
+              alt={businessName}
+              className="h-full w-full rounded-full object-cover"
+              onError={() => setLogoFailed(true)}
+            />
+          ) : (
+            <div
+              className="h-full w-full rounded-full flex items-center justify-center text-white text-2xl font-bold"
+              style={{ backgroundColor: brandColor }}
+            >
+              {(businessName || 'B').charAt(0).toUpperCase()}
+            </div>
+          )}
+        </div>
+
+        <h1 className="mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight max-w-[22rem]">
+          {businessName}
+        </h1>
+        <p className="mt-1 text-[13px] sm:text-sm font-semibold text-white/90 drop-shadow max-w-[22rem]">
+          {tagline || t('flow.defaultTagline')}
+        </p>
+
+        {addressLine && (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/30 bg-black/25 backdrop-blur-md px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-black/35 transition-colors"
+          >
+            <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: withAlpha('#93C5FD', 1) }} />
+            <span className="truncate max-w-[16rem] sm:max-w-[20rem]">{addressLine}</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
+          </a>
+        )}
+
+        <nav className="mt-3 flex items-center gap-2 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2 py-1.5">
+          {actions.map((a) => (
+            <a
+              key={a.key}
+              href={a.href}
+              target={a.key === 'call' ? undefined : '_blank'}
+              rel="noopener noreferrer"
+              aria-label={a.label}
+              title={a.label}
+              className="h-9 w-9 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-transform"
+              style={{ color: a.color }}
+            >
+              {a.icon}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
