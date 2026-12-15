@@ -51,6 +51,7 @@ const pageTitles: Record<string, string> = {
   '/dashboard/team': 'Team & Permissions',
   '/dashboard/billing': 'Package & Billing',
   '/dashboard/keywords': 'Keyword Management',
+  '/dashboard/customer-page': 'Customer Review Page',
   '/dashboard/analytics': 'Conversion Analytics',
   '/dashboard/local-seo': 'Local SEO Checklist',
   '/dashboard/settings': 'Profile Settings'

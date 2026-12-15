@@ -10,6 +10,7 @@ import {
   ExternalLink,
   PlusCircle,
   Search,
+  Smartphone,
   X
 } from 'lucide-react';
 
@@ -42,6 +43,7 @@ export function CommandPalette({ isOpen, onClose, activeBusiness }: CommandPalet
 
   const actions = [
     { label: 'Go to Overview Dashboard', icon: LayoutDashboard, action: () => navigate('/dashboard') },
+    { label: 'Design Customer Review Page', icon: Smartphone, action: () => navigate('/dashboard/customer-page') },
     { label: 'Open QR Studio & Posters', icon: QrCode, action: () => navigate('/dashboard/qr') },
     { label: 'AI Review & Reply Assistant', icon: MessageSquareQuote, action: () => navigate('/dashboard/replies') },
     { label: 'View Conversion Analytics', icon: TrendingUp, action: () => navigate('/dashboard/analytics') },

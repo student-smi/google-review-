@@ -34,22 +34,22 @@ import {
   Crown,
   Smartphone
 } from 'lucide-react';
-import { GooglePlacesAutocomplete, type GooglePlaceDetails } from '@/components/google/GooglePlacesAutocomplete';
+import { GooglePlacesAutocomplete } from '@/components/google/GooglePlacesAutocomplete';
 import { apiFetch, saveStoredBusinesses, saveActiveBusinessId } from '@/lib/api';
 import { useHierarchy } from '@/context/HierarchyContext';
 import { compressImageFile } from '@/lib/utils';
 import { CustomerPagePreview } from '@/pages/customer/components/CustomerPagePreview';
 import type { BusinessItem, LocationItem } from './DashboardLayout';
-
-const CATEGORY_OPTIONS = [
-  { value: 'restaurants', label: 'Restaurants & Cafes' },
-  { value: 'retail', label: 'Retail & Sweets' },
-  { value: 'clinics', label: 'Clinics & Healthcare' },
-  { value: 'salons', label: 'Salons & Spas' },
-  { value: 'services', label: 'Professional Services' },
-  { value: 'automotive', label: 'Auto & Repair' },
-  { value: 'other', label: 'Other Business' }
-];
+import {
+  BusinessProfileFields,
+  businessToForm,
+  emptyBusinessForm,
+  formToPayload,
+  formToPreviewData,
+  parseChips,
+  validateBusinessForm,
+  type BusinessFormValues
+} from './components/BusinessProfileForm';
 
 export function BusinessesPage() {
   const { activeBusiness, businesses, refreshBusinesses, onSelectBusiness } = useOutletContext<{
@@ -88,25 +88,8 @@ export function BusinessesPage() {
   // Business Add / Edit Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBizId, setEditingBizId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('restaurants');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
-  const [phone, setPhone] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [assignedManager, setAssignedManager] = useState('');
-  const [contactResolutionLine, setContactResolutionLine] = useState('');
-  const [status, setStatus] = useState<'active' | 'inactive' | 'connection_error'>('active');
-  const [googleReviewUrl, setGoogleReviewUrl] = useState('');
-  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(null);
-  const [verifiedPlace, setVerifiedPlace] = useState<GooglePlaceDetails | null>(null);
-  const [brandColor, setBrandColor] = useState('#2563EB');
-  const [logoUrl, setLogoUrl] = useState('');
-  const [coverImageUrl, setCoverImageUrl] = useState('');
-  const [tagline, setTagline] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [instagramUrl, setInstagramUrl] = useState('');
-  const [isCompressingCover, setIsCompressingCover] = useState(false);
+  const [form, setForm] = useState<BusinessFormValues>(emptyBusinessForm);
+  const updateForm = (patch: Partial<BusinessFormValues>) => setForm((prev) => ({ ...prev, ...patch }));
   const [showFormPreview, setShowFormPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,24 +115,7 @@ export function BusinessesPage() {
   // Open Create Business Modal
   const handleOpenCreateModal = () => {
     setEditingBizId(null);
-    setName('');
-    setCategory('restaurants');
-    setAddress('');
-    setCity('');
-    setPhone('');
-    setContactEmail('');
-    setAssignedManager('');
-    setContactResolutionLine('');
-    setStatus('active');
-    setGoogleReviewUrl('');
-    setGooglePlaceId(null);
-    setVerifiedPlace(null);
-    setBrandColor('#2563EB');
-    setLogoUrl('');
-    setCoverImageUrl('');
-    setTagline('');
-    setWhatsapp('');
-    setInstagramUrl('');
+    setForm(emptyBusinessForm());
     setError(null);
     setShowFormPreview(false);
     setIsModalOpen(true);
@@ -168,48 +134,16 @@ export function BusinessesPage() {
   // Open Edit Business Modal
   const handleOpenEditModal = (biz: BusinessItem) => {
     setEditingBizId(biz.id);
-    setName(biz.name || '');
-    setCategory(biz.category || 'restaurants');
-    setAddress(biz.address || '');
-    setCity(biz.city || '');
-    setPhone(biz.phone || '');
-    setContactEmail(biz.contactEmail || '');
-    setAssignedManager(biz.assignedManager || '');
-    setContactResolutionLine((biz as any).contactResolutionLine || '');
-    setStatus(biz.status || 'active');
-    setGoogleReviewUrl(biz.googleReviewUrl || '');
-    setGooglePlaceId(biz.googlePlaceId || null);
-    setVerifiedPlace(null);
-    setBrandColor(biz.brandColor || '#2563EB');
-    setLogoUrl(biz.logoUrl || '');
-    setCoverImageUrl(biz.coverImageUrl || '');
-    setTagline(biz.tagline || '');
-    setWhatsapp(biz.whatsapp || '');
-    setInstagramUrl(biz.instagramUrl || '');
+    setForm(businessToForm(biz));
     setError(null);
     setShowFormPreview(false);
     setIsModalOpen(true);
   };
 
   // Chips shown in the live preview: the business being edited (new businesses have none yet)
-  const formPreviewChips = useMemo(() => {
-    const biz = editingBizId ? businesses.find((b) => b.id === editingBizId) : null;
-    if (!biz?.chipsJson) return [] as string[];
-    try {
-      const parsed = JSON.parse(biz.chipsJson);
-      return Array.isArray(parsed) ? parsed.filter((c: unknown): c is string => typeof c === 'string') : [];
-    } catch {
-      return [];
-    }
-  }, [editingBizId, businesses]);
-
-  // Validate Google review link format
-  const isValidGoogleUrl = Boolean(
-    googleReviewUrl.trim().length > 8 &&
-    (googleReviewUrl.includes('google.com') ||
-      googleReviewUrl.includes('g.page') ||
-      googleReviewUrl.includes('maps.app.goo.gl') ||
-      googleReviewUrl.includes('search.google.com'))
+  const formPreviewChips = useMemo(
+    () => parseChips(editingBizId ? businesses.find((b) => b.id === editingBizId)?.chipsJson : null),
+    [editingBizId, businesses]
   );
 
   // Submit Business (Create or Edit)
@@ -217,39 +151,14 @@ export function BusinessesPage() {
     e.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Please enter a business name.');
-      return;
-    }
-
-    if (!isValidGoogleUrl) {
-      setError('Please enter a valid Google Review or Google Maps link.');
+    const invalid = validateBusinessForm(form);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 
     setIsSubmitting(true);
-
-    const payload = {
-      name: name.trim(),
-      category,
-      address: address.trim(),
-      city: city || address.split(',')[0]?.trim() || address.trim(),
-      phone: phone.trim() || undefined,
-      contactEmail: contactEmail.trim() || undefined,
-      assignedManager: assignedManager.trim() || undefined,
-      contactResolutionLine: contactResolutionLine.trim() || undefined,
-      status,
-      googlePlaceId: googlePlaceId || undefined,
-      googleReviewUrl: googleReviewUrl.trim(),
-      brandColor,
-      brandColorSecondary: '#F59E0B',
-      logoUrl: logoUrl.trim() || undefined,
-      // null (not undefined) so clearing a field in edit mode actually removes it
-      coverImageUrl: coverImageUrl.trim() || null,
-      tagline: tagline.trim() || null,
-      whatsapp: whatsapp.replace(/[^\d+]/g, '') || null,
-      instagramUrl: instagramUrl.trim() || null
-    };
+    const payload = formToPayload(form);
 
     try {
       if (editingBizId) {
@@ -910,294 +819,12 @@ export function BusinessesPage() {
               )}
 
               <form onSubmit={handleSaveBusiness} className="space-y-4">
-                {/* 1. Google Places Autocomplete */}
-                {!editingBizId && (
-                  <div className="space-y-1.5 bg-blue-50/50 p-3 rounded-2xl border border-blue-100">
-                    <Label className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                      <Search className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Search on Google Maps (Auto-fill details):</span>
-                    </Label>
-                    <GooglePlacesAutocomplete
-                      onSelect={(place) => {
-                        setVerifiedPlace(place);
-                        setName(place.name);
-                        setAddress(place.address);
-                        if (place.placeId) setGooglePlaceId(place.placeId);
-                        if (place.googleReviewUrl) setGoogleReviewUrl(place.googleReviewUrl);
-                      }}
-                    />
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Business Name *</Label>
-                    <Input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Royal Sweets & Bakery"
-                      required
-                      className="text-xs h-9"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Industry Category</Label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 py-1 text-xs text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      {CATEGORY_OPTIONS.map((cat) => (
-                        <option key={cat.value} value={cat.value}>
-                          {cat.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Google Review URL */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-700">Official Google Review Link *</Label>
-                    <span className="text-[10px] text-slate-400">Maps or g.page link</span>
-                  </div>
-                  <Input
-                    value={googleReviewUrl}
-                    onChange={(e) => setGoogleReviewUrl(e.target.value)}
-                    placeholder="https://g.page/r/.../review or search.google.com/local/writereview..."
-                    required
-                    className="text-xs h-9 font-mono"
-                  />
-                </div>
-
-                {/* Address & City */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Address</Label>
-                    <Input
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Street, Area, Landmark"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">City</Label>
-                    <Input
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g. Ahmedabad, Surat"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                </div>
-
-                {/* Contact Phone & Contact Email */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Contact Phone</Label>
-                    <Input
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Contact Email</Label>
-                    <Input
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="info@business.com"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                </div>
-
-                {/* Assigned Manager & Status */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Assigned Manager / Executive</Label>
-                    <Input
-                      value={assignedManager}
-                      onChange={(e) => setAssignedManager(e.target.value)}
-                      placeholder="e.g. Rajesh Shah / Store Head"
-                      className="text-xs h-9"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">Connection Status</Label>
-                    <select
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as any)}
-                      className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 py-1 text-xs text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="active">🟢 Active (Verified & Connected)</option>
-                      <option value="inactive">🟡 Inactive (Paused)</option>
-                      <option value="connection_error">🔴 Connection Error (Attention Needed)</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Company / Business Logo */}
-                <div className="space-y-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-800">Company / Business Logo</Label>
-                    <span className="text-[10px] text-slate-500 font-medium">Shows on Customer Review page & Standees</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {logoUrl ? (
-                      <div className="h-12 w-12 rounded-xl border border-slate-300 bg-white p-1 flex items-center justify-center shrink-0 shadow-xs relative group">
-                        <img src={logoUrl} alt="Logo Preview" className="h-full w-full object-contain rounded-lg" />
-                        <button
-                          type="button"
-                          onClick={() => setLogoUrl('')}
-                          className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-rose-500 text-white rounded-full flex items-center justify-center text-[10px] shadow-sm hover:bg-rose-600 cursor-pointer"
-                          title="Remove Logo"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="h-12 w-12 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400 text-[10px] shrink-0 font-medium">
-                        No Logo
-                      </div>
-                    )}
-                    <div className="flex-1 space-y-1.5">
-                      <Input
-                        value={logoUrl}
-                        onChange={(e) => setLogoUrl(e.target.value)}
-                        placeholder="Image URL or upload from device"
-                        className="text-xs h-8 font-mono bg-white"
-                      />
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer border border-indigo-200 transition-colors">
-                        <span>📁 Choose Logo File (PNG/JPG)</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              const reader = new FileReader();
-                              reader.onload = (ev) => {
-                                if (ev.target?.result) {
-                                  setLogoUrl(ev.target.result as string);
-                                }
-                              };
-                              reader.readAsDataURL(file);
-                            }
-                          }}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Customer Review Page Profile: cover photo, tagline, socials */}
-                <div className="space-y-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-800">Customer Review Page</Label>
-                    <span className="text-[10px] text-slate-500 font-medium">Shown when customers scan your QR</span>
-                  </div>
-
-                  {/* Cover photo */}
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] font-semibold text-slate-700">Cover Photo (shop / interior)</Label>
-                    {coverImageUrl ? (
-                      <div className="relative h-24 w-full rounded-lg overflow-hidden border border-slate-300 bg-white">
-                        <img src={coverImageUrl} alt="Cover Preview" className="h-full w-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setCoverImageUrl('')}
-                          className="absolute top-1.5 right-1.5 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center text-[11px] shadow-sm hover:bg-rose-600 cursor-pointer"
-                          title="Remove Cover Photo"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="h-16 w-full rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400 text-[11px] font-medium">
-                        No cover photo — brand color gradient will be used
-                      </div>
-                    )}
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer border border-indigo-200 transition-colors">
-                      <span>{isCompressingCover ? 'Optimizing…' : '📁 Choose Cover Photo (JPG/PNG)'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = '';
-                          if (!file) return;
-                          setIsCompressingCover(true);
-                          try {
-                            setCoverImageUrl(await compressImageFile(file, 1280, 800, 0.72));
-                          } catch {
-                            setError('Could not read that image. Please try a different JPG or PNG.');
-                          } finally {
-                            setIsCompressingCover(false);
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
-
-                  {/* Tagline */}
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-700">Tagline</Label>
-                    <Input
-                      value={tagline}
-                      onChange={(e) => setTagline(e.target.value.slice(0, 80))}
-                      placeholder="e.g. Your feedback helps us serve you better!"
-                      className="text-xs h-8 bg-white"
-                    />
-                  </div>
-
-                  {/* Socials */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-semibold text-slate-700">WhatsApp Number</Label>
-                      <Input
-                        value={whatsapp}
-                        onChange={(e) => setWhatsapp(e.target.value)}
-                        placeholder="e.g. 919876543210"
-                        inputMode="tel"
-                        className="text-xs h-8 bg-white"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-semibold text-slate-700">Instagram Link</Label>
-                      <Input
-                        value={instagramUrl}
-                        onChange={(e) => setInstagramUrl(e.target.value)}
-                        placeholder="https://instagram.com/yourshop"
-                        className="text-xs h-8 bg-white"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-[10px] text-slate-500">
-                    Call & Maps buttons use the phone number and address above. Empty fields are hidden on the customer page.
-                  </p>
-                </div>
-
-                {/* Brand Color */}
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold text-slate-700">Brand Color Accent</Label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={brandColor}
-                      onChange={(e) => setBrandColor(e.target.value)}
-                      className="h-9 w-12 rounded cursor-pointer border border-slate-200"
-                    />
-                    <span className="text-xs font-mono text-slate-600">{brandColor}</span>
-                  </div>
-                </div>
+                <BusinessProfileFields
+                  values={form}
+                  onChange={updateForm}
+                  isNew={!editingBizId}
+                  onError={setError}
+                />
 
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                   <Button
@@ -1242,19 +869,7 @@ export function BusinessesPage() {
               </div>
               <CustomerPagePreview
                 chips={formPreviewChips}
-                data={{
-                  businessName: name.trim() || 'Your Business',
-                  tagline: tagline.trim() || null,
-                  logoUrl: logoUrl.trim() || null,
-                  coverImageUrl: coverImageUrl.trim() || null,
-                  address: address.trim() || null,
-                  city: city || null,
-                  phone: phone.trim() || null,
-                  whatsapp: whatsapp.trim() || null,
-                  instagramUrl: instagramUrl.trim() || null,
-                  brandColor,
-                  brandColorSecondary: '#F59E0B'
-                }}
+                data={formToPreviewData(form)}
               />
             </aside>
           </div>

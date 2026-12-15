@@ -14,6 +14,7 @@ const QrStudioPage = lazy(() => import('./pages/dashboard/QrStudioPage').then(m 
 const ReviewsRepliesPage = lazy(() => import('./pages/dashboard/ReviewsRepliesPage').then(m => ({ default: m.ReviewsRepliesPage })));
 const TeamPermissionsPage = lazy(() => import('./pages/dashboard/TeamPermissionsPage').then(m => ({ default: m.TeamPermissionsPage })));
 const PackageBillingPage = lazy(() => import('./pages/dashboard/PackageBillingPage').then(m => ({ default: m.PackageBillingPage })));
+const CustomerPageSettingsPage = lazy(() => import('./pages/dashboard/CustomerPageSettingsPage').then(m => ({ default: m.CustomerPageSettingsPage })));
 const KeywordManagementPage = lazy(() => import('./pages/dashboard/KeywordManagementPage').then(m => ({ default: m.KeywordManagementPage })));
 const GooglePostsPage = lazy(() => import('./pages/dashboard/GooglePostsPage').then(m => ({ default: m.GooglePostsPage })));
 const AnalyticsPage = lazy(() => import('./pages/dashboard/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
@@ -74,6 +75,7 @@ export function App() {
             <Route path="team" element={<TeamPermissionsPage />} />
             <Route path="billing" element={<PackageBillingPage />} />
             <Route path="keywords" element={<KeywordManagementPage />} />
+            <Route path="customer-page" element={<CustomerPageSettingsPage />} />
             <Route path="posts" element={<GooglePostsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="local-seo" element={<LocalSeoPage />} />

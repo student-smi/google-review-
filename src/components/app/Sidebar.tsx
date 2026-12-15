@@ -21,7 +21,8 @@ import {
   CreditCard,
   Layers,
   Network,
-  Share2
+  Share2,
+  Smartphone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logoutApi, isAdminUser } from '@/lib/auth';
@@ -59,6 +60,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onCloseMobile
     { label: 'Customer Requests', to: '/dashboard/customer-requests', icon: Inbox, badge: 'Private' },
     { label: 'Review QR & Standees', to: '/dashboard/qr', icon: QrCode, badge: 'Standee' },
     { label: 'Keyword Management', to: '/dashboard/keywords', icon: Tag, badge: 'SEO' },
+    { label: 'Customer Review Page', to: '/dashboard/customer-page', icon: Smartphone, badge: 'Preview' },
     { label: 'Analytics & Reports', to: '/dashboard/analytics', icon: TrendingUp, badge: null },
     { label: 'Profile Settings', to: '/dashboard/settings', icon: Settings, badge: null }
   ];
@@ -83,6 +85,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onCloseMobile
     { label: 'Google Posts & Updates', to: '/dashboard/posts', icon: Share2, badge: 'AI' },
     { label: 'Customer Requests', to: '/dashboard/customer-requests', icon: Inbox, badge: 'Private' },
     { label: 'Keyword Management', to: '/dashboard/keywords', icon: Tag, badge: 'SEO' },
+    { label: 'Customer Review Page', to: '/dashboard/customer-page', icon: Smartphone, badge: 'Preview' },
     { label: 'Review Campaigns', to: '/dashboard/qr', icon: QrCode, badge: 'Standees' },
     { label: 'Analytics & Reports', to: '/dashboard/analytics', icon: TrendingUp, badge: null },
     { label: 'Team & Permissions', to: '/dashboard/team', icon: ShieldCheck, badge: null },
@@ -99,6 +102,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onCloseMobile
     { label: 'Google Posts & Updates', to: '/dashboard/posts', icon: Share2, badge: 'AI' },
     { label: 'Customer Requests', to: '/dashboard/customer-requests', icon: Inbox, badge: 'Private' },
     { label: 'Keyword Management', to: '/dashboard/keywords', icon: Tag, badge: 'SEO' },
+    { label: 'Customer Review Page', to: '/dashboard/customer-page', icon: Smartphone, badge: 'Preview' },
     { label: 'Review Collection', to: '/dashboard/qr', icon: QrCode, badge: 'QR/NFC' },
     { label: 'Reports', to: '/dashboard/analytics', icon: TrendingUp, badge: null },
     { label: 'Staff & Roles', to: '/dashboard/team', icon: ShieldCheck, badge: null },
@@ -114,6 +118,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onCloseMobile
     { label: 'Google Posts & Updates', to: '/dashboard/posts', icon: Share2, badge: 'AI' },
     { label: 'Customer Requests', to: '/dashboard/customer-requests', icon: Inbox, badge: 'Private' },
     { label: 'Keyword Management', to: '/dashboard/keywords', icon: Tag, badge: 'SEO' },
+    { label: 'Customer Review Page', to: '/dashboard/customer-page', icon: Smartphone, badge: 'Preview' },
     { label: 'Review QR & Link', to: '/dashboard/qr', icon: QrCode, badge: 'Standee' },
     { label: 'Branch Analytics', to: '/dashboard/analytics', icon: TrendingUp, badge: null },
     { label: 'Staff', to: '/dashboard/team', icon: ShieldCheck, badge: null },
