@@ -85,7 +85,7 @@ export function MoodSelector({
               {m.emoji}
             </span>
             <span
-              className="mt-1 @2xl:mt-2 text-[12.5px] @2xl:text-[15px] font-bold"
+              className="mt-1 @2xl:mt-2 text-[12.5px] @2xl:text-[15px] font-bold leading-tight [text-wrap:balance]"
               style={{ color: selected ? accent : '#1E293B' }}
             >
               {t(m.label)}
