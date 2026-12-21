@@ -4,6 +4,8 @@ import {
   sanitizeMoodDraft,
   joinChipList,
   REVIEW_DRAFT_MAX_CHARS,
+  REVIEW_TARGET_MIN_WORDS,
+  REVIEW_TARGET_MAX_WORDS,
   type ReviewMood,
   type DraftLang
 } from '../../server/ai/moodDrafts';
@@ -155,5 +157,19 @@ describe('isInTargetScript', () => {
     expect(isInTargetScript('Upmark ma mari visit sahi rahi, trainer ne har doubt clear kiya.', 'gu', ['Upmark'])).toBe(false);
     expect(isInTargetScript('Upmark ka experience achha tha.', 'hi', ['Upmark'])).toBe(false);
     expect(isInTargetScript('Good visit.', 'en')).toBe(true);
+  });
+});
+
+describe('template draft length', () => {
+  it('lands at 30-45 words when the customer gives only chips (or nothing)', () => {
+    for (const lang of ['en', 'hinglish', 'hi', 'gu'] as DraftLang[])
+      for (const mood of MOODS)
+        for (const chips of [[], ['Fast Service'], ['Fast Service', 'Quality', 'Taste']])
+          for (const seed of [0, 1, 2]) {
+            for (const d of buildMoodDrafts({ businessName: 'Upmark (Main Branch)', mood, chips, ownWords: '', lang, seed })) {
+              expect(d.wordCount, d.text).toBeGreaterThanOrEqual(REVIEW_TARGET_MIN_WORDS);
+              expect(d.wordCount, d.text).toBeLessThanOrEqual(REVIEW_TARGET_MAX_WORDS);
+            }
+          }
   });
 });

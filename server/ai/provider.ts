@@ -1,5 +1,5 @@
 import { validateReviewDraft, getFallbackTemplate, getFallbackTemplates, countWords, enforceWordCount } from './guardrails';
-import { buildMoodDrafts, sanitizeMoodDraft, isInTargetScript, type ReviewMood } from './moodDrafts';
+import { buildMoodDrafts, sanitizeMoodDraft, isInTargetScript, REVIEW_TARGET_MAX_WORDS, type ReviewMood } from './moodDrafts';
 
 export interface GenerateReviewDraftParams {
   businessName: string;
@@ -34,7 +34,7 @@ export const MOOD_DRAFT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 // Style-only variation so drafts don't all read alike. These change HOW it is said, never WHAT.
 const STYLE_ANGLES = [
-  'Draft 1 short (1-2 sentences). Draft 2 medium (2-3 sentences). Draft 3 in between.',
+  'Draft 1 in three sentences. Draft 2 in four shorter sentences. Draft 3 in between.',
   'Draft 1 starts with how the visit felt. Draft 2 starts by naming a highlight. Draft 3 starts with the business name.',
   'Draft 1 casual and conversational. Draft 2 simple and direct. Draft 3 friendly but brief.',
   'Draft 1 mentions the highlights in one sentence. Draft 2 spreads them over two sentences. Draft 3 ends with a short closing line.'
@@ -43,15 +43,15 @@ const STYLE_ANGLES = [
 const GOOD_EXAMPLE_HIGHLIGHTS = '"Fast Service", "Quality"';
 const MOOD_EXAMPLES: Record<ReviewMood, { ok: string; notOk: string }> = {
   excellent: {
-    ok: 'Really happy with my visit! The fast service and the quality both stood out. Will happily come back.',
+    ok: 'Really happy with my visit today! The fast service and the quality both stood out for me. The whole experience felt smooth from start to finish, and I left in a great mood. Will happily come back again.',
     notOk: 'Amazing place, the staff were so polite and the prices are great. 5 stars! (adds staff, prices and stars the customer never mentioned)'
   },
   good: {
-    ok: 'Good visit overall. Service was quick and the quality was what I expected.',
+    ok: 'Good visit overall. The service was quick and the quality was what I expected. Everything went smoothly and I came away satisfied with how things turned out. Thank you, I would visit again.',
     notOk: 'Best place in town, perfect service and super clean! (superlatives and an invented "clean")'
   },
   bad: {
-    ok: 'Not a great visit this time. The service was slow and the quality was below what I expected. Hope it improves.',
+    ok: 'Not a great visit this time. The service was slow and the quality was below what I expected. I had hoped for a better experience and left a bit disappointed. Hope they look into this and improve.',
     notOk: 'Worst place ever, they cheat customers and the staff were rude. (accusations and invented staff)'
   }
 };
@@ -132,7 +132,7 @@ STRICT HONESTY RULES:
 1. Use ONLY the highlights and note the customer gave. Mention every selected highlight (you may rephrase it naturally).
 2. Do NOT add anything they did not say: no staff, cleanliness, prices, food items, ambience, family, star ratings, dates or names.
 3. Overall sentiment: ${MOOD_SENTIMENT[mood]}.
-4. Each review: 12 to 45 words, natural, first person, sounds like a real person typing on a phone.
+4. Each review: 30 to 45 words (3 to 4 short sentences), natural, first person, sounds like a real person typing on a phone. If the customer gave little detail, reach the length ONLY with general feelings that match the mood (how the visit felt overall; for good moods, coming back or recommending it; for a bad mood, hoping it improves), never with new facts.
 5. Language: ${languageRule}. Write every draft fully in this language and script, even if the customer's note is in another language or in English letters: translate its meaning. Only the business name and highlight names may stay as written.
 6. Make the three drafts clearly different from each other. ${styleAngle}
 7. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}.
@@ -153,7 +153,7 @@ Variation id: ${variation}`;
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ],
-      max_tokens: 360,
+      max_tokens: 700,
       temperature: 0.95
     });
 
@@ -168,7 +168,7 @@ Variation id: ${variation}`;
     const drafts = templates.map((tpl, i) => {
       const item: any = list![i];
       const rawText = typeof item === 'string' ? item : item?.text || item?.review || item?.draft || '';
-      const sanitized = sanitizeMoodDraft(rawText, chips, freeText, 60, mood);
+      const sanitized = sanitizeMoodDraft(rawText, chips, freeText, REVIEW_TARGET_MAX_WORDS, mood);
       const clean = sanitized && isInTargetScript(sanitized, language, [businessName, ...chips]) ? sanitized : null;
       if (!clean) replaced++;
       const text = clean || tpl.text;
