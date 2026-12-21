@@ -21,7 +21,7 @@ export interface GenerateReviewDraftParams {
 }
 
 const MOOD_SENTIMENT: Record<ReviewMood, string> = {
-  excellent: 'very positive and warm',
+  excellent: 'very positive and enthusiastic',
   good: 'positive but measured. Do NOT use superlatives such as "best", "amazing", "perfect", "outstanding" or "exceptional"',
   bad:
     'honestly disappointed but calm and constructive. Say what did not meet expectations and that you hope it improves. ' +
@@ -137,7 +137,7 @@ async function generateMoodReviewDrafts(
 STRICT HONESTY RULES:
 1. Use ONLY the highlights and note the customer gave. Mention every selected highlight (you may rephrase it naturally).
 2. Do NOT add anything they did not say: no staff, cleanliness, prices, food items, ambience, family, star ratings, dates or names.
-2b. Do NOT describe a highlight with qualities or details the customer did not give. NOT allowed: "well structured", "easy to follow", "covered a wide range of topics", "knowledgeable", "in-depth", "learned a lot", "valuable insights", "fresh", "tasty", "affordable". Name each highlight and say simply that it was liked, good or helpful (or, for a bad mood, that it disappointed) - nothing more specific.
+2b. Do NOT describe a highlight with qualities or details the customer did not give. NOT allowed: "well structured", "easy to follow", "covered a wide range of topics", "knowledgeable", "in-depth", "learned a lot", "valuable insights", "fresh", "tasty", "affordable". Talk about each highlight the way a normal person would, in plain everyday words, e.g. "really enjoyed the SEO course", "the trainer was genuinely helpful" (or for a bad mood "the SEO course was not what I hoped for"). Never repeat a highlight's own word back (no "the Helpful trainer was helpful"), never write "was liked", and avoid awkward double negatives.
 3. Overall sentiment: ${MOOD_SENTIMENT[mood]}.
 4. LENGTH: every review MUST be exactly 4 sentences and 30 to 45 words. Count the words: under 30 is too short and not allowed. Keep it natural and first person, like a real person typing on a phone. If the customer gave little detail, reach the length ONLY with general feelings that match the mood (how the visit felt overall; for good moods, coming back or recommending it; for a bad mood, hoping it improves), never with new facts.
 5. Language: ${languageRule}. Write every draft fully in this language and script, even if the customer's note is in another language or in English letters: translate its meaning. Only the business name and highlight names may stay as written.
