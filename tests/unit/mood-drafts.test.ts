@@ -153,7 +153,7 @@ describe('generateCustomerReviewDraft with mood', () => {
       businessName: 'Cafe One', chips: ['Quality'], freeText: '', language: 'en', tone: 'warm', mood: 'good',
       placeType: 'Family restaurant', city: 'Surat'
     });
-    expect(systemPrompt).toContain('type "Family restaurant"');
+    expect(systemPrompt).toContain('type "family restaurant"');
     expect(systemPrompt).toContain('city "Surat"');
     // "family" is normally an invented-detail word, but here it comes from the Google listing
     expect(res.drafts[0].text).toContain('family restaurant in Surat');
