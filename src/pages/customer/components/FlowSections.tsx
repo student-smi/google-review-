@@ -12,21 +12,24 @@ export function SectionHeading({
   title,
   description,
   accent,
-  action
+  action,
+  done = false
 }: {
   index: number;
   title: string;
   description?: string;
   accent: string;
   action?: ReactNode;
+  /** Step completed: the number becomes a check so progress is visible at a glance. */
+  done?: boolean;
 }) {
   return (
     <div className="flex items-center gap-2 @2xl:gap-3">
       <span
         className="h-5 w-5 @2xl:h-7 @2xl:w-7 shrink-0 rounded-full flex items-center justify-center text-[10.5px] @2xl:text-[13px] font-bold"
-        style={{ backgroundColor: withAlpha(accent, 0.12), color: accent }}
+        style={done ? { backgroundColor: accent, color: '#fff' } : { backgroundColor: withAlpha(accent, 0.12), color: accent }}
       >
-        {index}
+        {done ? <Check className="h-3 w-3 @2xl:h-4 @2xl:w-4 stroke-[3.5]" aria-label="done" /> : index}
       </span>
       <h2 className="min-w-0 flex-1 truncate text-[14px] @2xl:text-[18px] font-bold text-slate-900 leading-tight">
         {title}
@@ -61,6 +64,7 @@ export function MoodSelector({
     <div role="radiogroup" aria-label={t('flow.moodTitle')} className="grid grid-cols-3 gap-2 @2xl:gap-3">
       {MOODS.map((m) => {
         const selected = value === m.key;
+        const dimmed = value !== null && !selected;
         return (
           <button
             key={m.key}
@@ -70,7 +74,7 @@ export function MoodSelector({
             onClick={() => onChange(m.key)}
             className={`relative rounded-xl @2xl:rounded-2xl border-2 px-1 py-[clamp(0.5rem,calc(var(--vh,1dvh)*3_-_0.7rem),1.25rem)] @2xl:py-3.5 flex flex-col items-center text-center transition-all cursor-pointer active:scale-[0.97] ${
               selected ? 'shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-            }`}
+            } ${dimmed ? 'opacity-55 hover:opacity-100' : ''}`}
             style={selected ? { borderColor: accent, backgroundColor: withAlpha(accent, 0.08) } : undefined}
           >
             {selected && (
@@ -81,7 +85,7 @@ export function MoodSelector({
                 <Check className="h-2.5 w-2.5 stroke-[3.5]" />
               </span>
             )}
-            <span className="text-[24px] @2xl:text-[36px] leading-none" aria-hidden="true">
+            <span className={`text-[24px] @2xl:text-[36px] leading-none transition-transform duration-200 ${selected ? 'scale-115' : ''}`} aria-hidden="true">
               {m.emoji}
             </span>
             <span
@@ -183,7 +187,9 @@ export function ReviewEditor({
   isListening,
   onToggleVoice,
   isGenerating,
-  accent
+  accent,
+  emptyState,
+  footerTag
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -192,8 +198,13 @@ export function ReviewEditor({
   onToggleVoice: () => void;
   isGenerating: boolean;
   accent: string;
+  /** Shown in the middle of the empty box (e.g. "Write a draft for me"). Typing still works underneath. */
+  emptyState?: ReactNode;
+  /** Small label between the mic and the counter (e.g. "AI draft · edit freely"). */
+  footerTag?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const showEmptyState = Boolean(emptyState) && value.length === 0 && !isListening && !isGenerating;
   return (
     <div
       className="flex flex-1 flex-col rounded-xl @2xl:rounded-2xl border bg-white transition-shadow focus-within:ring-4"
@@ -203,12 +214,16 @@ export function ReviewEditor({
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value.slice(0, REVIEW_MAX_CHARS))}
-          placeholder={placeholder}
+          placeholder={showEmptyState ? '' : placeholder}
           rows={3}
           maxLength={REVIEW_MAX_CHARS}
           disabled={isGenerating}
           className="block w-full flex-1 resize-none rounded-xl bg-transparent px-3 @2xl:px-4 pt-2 @2xl:pt-3 pb-0.5 @2xl:min-h-[92px] text-[13.5px] @2xl:text-[16px] leading-snug @2xl:leading-relaxed text-slate-800 placeholder:text-slate-500 focus:outline-none disabled:opacity-60"
         />
+        {showEmptyState && (
+          // pointer-events-none: taps outside the button still focus the textarea for typing
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-3">{emptyState}</div>
+        )}
         {isGenerating && (
           <div className="absolute inset-0 flex items-center justify-center gap-2 text-[12px] font-semibold text-slate-600">
             <Sparkles className="h-4 w-4 animate-pulse" style={{ color: accent }} />
@@ -228,6 +243,7 @@ export function ReviewEditor({
           {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           <span>{isListening ? t('flow.listening') : t('flow.speak')}</span>
         </button>
+        {footerTag}
         <span className="text-[11px] @2xl:text-[12.5px] font-medium text-slate-500 tabular-nums">
           {value.length}/{REVIEW_MAX_CHARS}
         </span>

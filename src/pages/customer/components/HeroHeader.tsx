@@ -99,7 +99,7 @@ export function HeroHeader(props: HeroHeaderProps) {
             type="button"
             onClick={() => onLanguageChange(l.code)}
             aria-pressed={language === l.code}
-            className={`px-2 py-0.5 @2xl:px-3 @2xl:py-1 rounded-full transition-colors cursor-pointer ${
+            className={`relative before:absolute before:-inset-y-2 before:inset-x-0 px-2 py-0.5 @2xl:px-3 @2xl:py-1 rounded-full transition-colors cursor-pointer ${
               language === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-white/90 hover:text-white'
             }`}
           >
