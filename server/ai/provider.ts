@@ -34,7 +34,7 @@ export const MOOD_DRAFT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 // Style-only variation so drafts don't all read alike. These change HOW it is said, never WHAT.
 const STYLE_ANGLES = [
-  'Draft 1 in three sentences. Draft 2 in four shorter sentences. Draft 3 in between.',
+  'Draft 1 uses longer sentences. Draft 2 uses shorter, punchier sentences. Draft 3 mixes both.',
   'Draft 1 starts with how the visit felt. Draft 2 starts by naming a highlight. Draft 3 starts with the business name.',
   'Draft 1 casual and conversational. Draft 2 simple and direct. Draft 3 friendly but brief.',
   'Draft 1 mentions the highlights in one sentence. Draft 2 spreads them over two sentences. Draft 3 ends with a short closing line.'
@@ -132,10 +132,10 @@ STRICT HONESTY RULES:
 1. Use ONLY the highlights and note the customer gave. Mention every selected highlight (you may rephrase it naturally).
 2. Do NOT add anything they did not say: no staff, cleanliness, prices, food items, ambience, family, star ratings, dates or names.
 3. Overall sentiment: ${MOOD_SENTIMENT[mood]}.
-4. Each review: 30 to 45 words (3 to 4 short sentences), natural, first person, sounds like a real person typing on a phone. If the customer gave little detail, reach the length ONLY with general feelings that match the mood (how the visit felt overall; for good moods, coming back or recommending it; for a bad mood, hoping it improves), never with new facts.
+4. LENGTH: every review MUST be exactly 4 sentences and 30 to 45 words. Count the words: under 30 is too short and not allowed. Keep it natural and first person, like a real person typing on a phone. If the customer gave little detail, reach the length ONLY with general feelings that match the mood (how the visit felt overall; for good moods, coming back or recommending it; for a bad mood, hoping it improves), never with new facts.
 5. Language: ${languageRule}. Write every draft fully in this language and script, even if the customer's note is in another language or in English letters: translate its meaning. Only the business name and highlight names may stay as written.
 6. Make the three drafts clearly different from each other. ${styleAngle}
-7. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}.
+7. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}. Before answering, check each draft has 4 sentences and at least 30 words.
 
 Example for highlights ${GOOD_EXAMPLE_HIGHLIGHTS} (English, same mood):
 GOOD: "${example.ok}"
