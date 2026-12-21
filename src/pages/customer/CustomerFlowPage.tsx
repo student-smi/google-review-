@@ -314,6 +314,8 @@ export function CustomerFlowPage() {
           businessId: bizData.businessId,
           businessName: bizData.businessName,
           category: bizData.category,
+          city: bizData.city || undefined,
+          googlePlaceId: bizData.googlePlaceId || undefined,
           chips: selectedChips,
           freeText: ownWords,
           mood,

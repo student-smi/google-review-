@@ -9,6 +9,8 @@ export interface GenerateReviewDraftParams {
   googlePlaceId?: string | null;
   rating?: number | null;
   summary?: string | null;
+  /** Verified place type from the Google listing (e.g. "Sweet shop"), see ai/placeContext.ts */
+  placeType?: string | null;
   chips: string[];
   freeText: string;
   language: 'en' | 'hi' | 'gu' | 'hinglish';
@@ -108,6 +110,9 @@ async function generateMoodReviewDrafts(
   params: GenerateReviewDraftParams & { mood: ReviewMood }
 ): Promise<{ drafts: Array<{ id: string; title: string; text: string; wordCount: number }>; usedFallback: boolean; debug?: any }> {
   const { businessName, chips, freeText, language, seed, mood } = params;
+  const placeType = (params.placeType || '').trim();
+  const city = (params.city || '').trim();
+  const placeFacts = [placeType, city].filter(Boolean);
   const templates = buildMoodDrafts({ businessName, mood, chips, ownWords: freeText, lang: language, seed });
 
   if (!aiBinding) {
@@ -135,7 +140,8 @@ STRICT HONESTY RULES:
 4. LENGTH: every review MUST be exactly 4 sentences and 30 to 45 words. Count the words: under 30 is too short and not allowed. Keep it natural and first person, like a real person typing on a phone. If the customer gave little detail, reach the length ONLY with general feelings that match the mood (how the visit felt overall; for good moods, coming back or recommending it; for a bad mood, hoping it improves), never with new facts.
 5. Language: ${languageRule}. Write every draft fully in this language and script, even if the customer's note is in another language or in English letters: translate its meaning. Only the business name and highlight names may stay as written.
 6. Make the three drafts clearly different from each other. ${styleAngle}
-7. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}. Before answering, check each draft has 4 sentences and at least 30 words.
+7. Business facts from its Google listing: ${placeFacts.length ? [placeType && `type "${placeType}"`, city && `city "${city}"`].filter(Boolean).join(', ') : '(none)'}. You MAY mention these once in a draft, naturally (e.g. "a good ${placeType || 'place'}${city ? ` in ${city}` : ''}"), but do not force them into every draft and do not add any other fact about the place (no rating, address or claims about what it offers).
+8. Return ONLY valid JSON: {"drafts": ["review 1", "review 2", "review 3"]}. Before answering, check each draft has 4 sentences and at least 30 words.
 
 Example for highlights ${GOOD_EXAMPLE_HIGHLIGHTS} (English, same mood):
 GOOD: "${example.ok}"
@@ -168,8 +174,9 @@ Variation id: ${variation}`;
     const drafts = templates.map((tpl, i) => {
       const item: any = list![i];
       const rawText = typeof item === 'string' ? item : item?.text || item?.review || item?.draft || '';
-      const sanitized = sanitizeMoodDraft(rawText, chips, freeText, REVIEW_TARGET_MAX_WORDS, mood);
-      const clean = sanitized && isInTargetScript(sanitized, language, [businessName, ...chips]) ? sanitized : null;
+      // Listing facts count as given, so e.g. a "Family restaurant" type is not flagged as invented
+      const sanitized = sanitizeMoodDraft(rawText, [...chips, ...placeFacts], freeText, REVIEW_TARGET_MAX_WORDS, mood);
+      const clean = sanitized && isInTargetScript(sanitized, language, [businessName, ...chips, ...placeFacts]) ? sanitized : null;
       if (!clean) replaced++;
       const text = clean || tpl.text;
       return { id: `ai_${mood}_${i + 1}`, title: tpl.title, text, wordCount: countWords(text) };

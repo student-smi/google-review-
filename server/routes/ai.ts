@@ -8,6 +8,7 @@ import {
   generateBusinessKeywords,
   generateLocalSeoKeywords
 } from '../ai/provider';
+import { getPlaceContext } from '../ai/placeContext';
 import type { Env } from './public';
 
 export const aiRoutes = new Hono<{ Bindings: Env }>();
@@ -44,8 +45,9 @@ aiRoutes.post('/review-draft', async (c) => {
   let resolvedCategory = category;
   let resolvedCity = city;
   let resolvedAddress = address;
+  let resolvedPlaceId = typeof googlePlaceId === 'string' && googlePlaceId ? googlePlaceId : null;
 
-  if (businessId && (!resolvedCategory || !resolvedCity || !resolvedAddress)) {
+  if (businessId && (!resolvedCategory || !resolvedCity || !resolvedAddress || !resolvedPlaceId)) {
     try {
       const [biz] = await db
         .select()
@@ -56,6 +58,7 @@ aiRoutes.post('/review-draft', async (c) => {
         resolvedCategory = resolvedCategory || biz.category;
         resolvedCity = resolvedCity || biz.city;
         resolvedAddress = resolvedAddress || biz.address;
+        resolvedPlaceId = resolvedPlaceId || biz.googlePlaceId || null;
       }
     } catch (err) {
       console.warn('Could not query business metadata for AI context:', err);
@@ -129,7 +132,13 @@ aiRoutes.post('/review-draft', async (c) => {
   }
 
   // 3. Generate Draft (Workers AI with Google Place details if quota available, otherwise instant fallback)
+  // The place type is only looked up when the AI will actually run (cached 7 days, fail-open).
+  const placeContext =
+    mood && quotaAvailable && c.env.AI
+      ? await getPlaceContext(resolvedPlaceId, (c.env as any).GOOGLE_PLACES_API_KEY)
+      : null;
   const result = await generateCustomerReviewDraft(quotaAvailable ? c.env.AI : null, {
+    placeType: placeContext?.placeType || null,
     businessName,
     category: resolvedCategory,
     address: resolvedAddress,

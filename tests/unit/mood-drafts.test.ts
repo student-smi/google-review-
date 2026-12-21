@@ -135,6 +135,39 @@ describe('generateCustomerReviewDraft with mood', () => {
     expect(res.usedFallback).toBe(false);
   });
 
+  it('gives the AI the Google place type and city, and accepts drafts that mention them', async () => {
+    let systemPrompt = '';
+    const ai = {
+      run: async (_model: string, input: any) => {
+        systemPrompt = input.messages[0].content;
+        return {
+          drafts: [
+            'A lovely family restaurant in Surat. Really liked the Quality and will come back.',
+            'Really liked the Quality here.',
+            'Good visit, the Quality was nice.'
+          ]
+        };
+      }
+    };
+    const res = await generateCustomerReviewDraft(ai, {
+      businessName: 'Cafe One', chips: ['Quality'], freeText: '', language: 'en', tone: 'warm', mood: 'good',
+      placeType: 'Family restaurant', city: 'Surat'
+    });
+    expect(systemPrompt).toContain('type "Family restaurant"');
+    expect(systemPrompt).toContain('city "Surat"');
+    // "family" is normally an invented-detail word, but here it comes from the Google listing
+    expect(res.drafts[0].text).toContain('family restaurant in Surat');
+  });
+
+  it('still rejects "family" when it is not part of the place type', async () => {
+    const ai = { run: async () => ({ drafts: ['Great for family outings, liked the Quality.', 'Liked the Quality.', 'Quality was good.'] }) };
+    const res = await generateCustomerReviewDraft(ai, {
+      businessName: 'Cafe One', chips: ['Quality'], freeText: '', language: 'en', tone: 'warm', mood: 'good',
+      placeType: 'Cafe', city: 'Surat'
+    });
+    expect(res.drafts[0].text).not.toMatch(/family/i);
+  });
+
   it('falls back to templates when the AI throws', async () => {
     const ai = { run: async () => { throw new Error('quota'); } };
     const res = await generateCustomerReviewDraft(ai, {
