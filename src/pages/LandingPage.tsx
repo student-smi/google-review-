@@ -2101,22 +2101,16 @@ export function LandingPage() {
                 <ExternalLink size={11} className="text-slate-500" />
               </a>
               <a
-                href="https://policies.google.com/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/privacy"
                 className="hover:text-white transition inline-flex items-center gap-1 text-slate-400 hover:underline underline-offset-2"
               >
-                <span>Privacy</span>
-                <ExternalLink size={11} className="text-slate-500" />
+                <span>Privacy Policy</span>
               </a>
               <a
-                href="https://policies.google.com/terms"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/terms"
                 className="hover:text-white transition inline-flex items-center gap-1 text-slate-400 hover:underline underline-offset-2"
               >
-                <span>Terms</span>
-                <ExternalLink size={11} className="text-slate-500" />
+                <span>Terms of Service</span>
               </a>
               <span className="text-slate-500">·</span>
               <span className="text-slate-400 font-medium">🇮🇳 Made with pride for Indian businesses</span>
